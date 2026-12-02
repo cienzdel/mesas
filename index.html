@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mesas y menús · Paso del Ecuador · Consejo de Estudiantes de Ciencias</title>
+<meta name="description" content="Monta tu mesa para la cena del Paso del Ecuador de la Facultad de Ciencias y elige tu menú.">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/x-icon" href="favicon.ico">
+<link rel="preload" href="fuentes/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+
+<header class="cabecera">
+  <div class="envoltorio">
+    <a href="https://cienzdel.unizar.es/" aria-label="Consejo de Estudiantes de Ciencias, ir a la web"><img src="logo_consejo.svg" alt="" width="84" height="40"></a>
+    <p class="marca">Consejo de Estudiantes<br>Facultad de Ciencias · Universidad de Zaragoza</p>
+    <button type="button" class="boton texto salir" id="salir" hidden>Salir</button>
+  </div>
+</header>
+
+<main class="envoltorio" id="app" tabindex="-1">
+  <noscript><div class="aviso ambar"><p>Esta página necesita JavaScript. Actívalo en el navegador para montar tu mesa.</p></div></noscript>
+  <p class="cargando">Cargando</p>
+</main>
+
+<footer class="pie">
+  <div class="envoltorio">
+    <span>Consejo de Estudiantes de la Facultad de Ciencias · <a href="mailto:cienzdel@unizar.es">cienzdel@unizar.es</a></span>
+    <span><a href="#privacidad" id="enlace-privacidad">Tus datos</a></span>
+  </div>
+</footer>
+
+<div class="solo-lector" aria-live="polite" id="anuncio"></div>
+
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

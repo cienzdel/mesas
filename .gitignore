@@ -1,0 +1,7 @@
+# Nunca: datos personales (el censo vive sólo en la hoja privada del Consejo)
+*.csv
+*.xlsx
+datos/
+node_modules/
+.clasp.json
+.clasprc.json
