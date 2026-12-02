@@ -170,6 +170,18 @@ prueba('administración: clave, número de mesa y 13', () => {
   assert.equal(api({ accion: 'yo', t }).mesa.max, 13);
 });
 
+prueba('administración: grupo reducido de 7 con permiso', () => {
+  const { api, t } = conMesa('reducida');
+  let a = api({ accion: 'admin', clave: 'dev' });
+  assert.equal(a.mesas[0].max, 6);
+  for (let i = 1; i <= 5; i++) assert.equal(api({ accion: 'anadirInvitado', t, nombre: 'Inv' + i, apellidos: 'Prueba' }).ok, true);
+  assert.match(api({ accion: 'anadirInvitado', t, nombre: 'Inv6', apellidos: 'Prueba' }).error, /6 personas como máximo/);
+  a = api({ accion: 'adminMesa', clave: 'dev', id: a.mesas[0].id, max13: true });
+  assert.equal(a.mesas[0].max, 7);
+  assert.equal(api({ accion: 'anadirInvitado', t, nombre: 'Inv6', apellidos: 'Prueba' }).ok, true);
+  assert.match(api({ accion: 'anadirInvitado', t, nombre: 'Inv7', apellidos: 'Prueba' }).error, /7 personas como máximo/);
+});
+
 prueba('ninguna respuesta pública devuelve el censo', () => {
   const { api } = nuevoEntorno();
   const p = JSON.stringify(api({ accion: 'publico' }));

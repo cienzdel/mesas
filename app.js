@@ -925,7 +925,7 @@
     var numero = h('input', { type: 'text', inputmode: 'numeric', value: m.numero || '', 'aria-label': 'Número de mesa', clase: 'numero', placeholder: 'N.º',
       onclick: function (e) { e.stopPropagation(); }, onkeydown: function (e) { if (e.key === ' ' || e.key === 'Enter') e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); guardar(); } } });
     var notas = h('textarea', { rows: '2', maxlength: '300', 'aria-label': 'Notas internas', placeholder: 'Notas internas', texto: m.notas || '' });
-    var max13 = h('label', { clase: 'casilla en-fila-casilla' }, h('input', { type: 'checkbox', checked: m.max13 || false }), 'Permitir 13');
+    var max13 = h('label', { clase: 'casilla en-fila-casilla' }, h('input', { type: 'checkbox', checked: m.max13 || false }), m.modalidad === 'reducida' ? 'Permitir 7' : 'Permitir 13');
     var boton = h('button', { type: 'button', clase: 'boton secundario', onclick: function () { guardar(); } }, 'Guardar');
     function guardar() { accionAdmin(boton, error, 'adminMesa', { id: m.id, numero: numero.value, notas: notas.value, max13: max13.querySelector('input').checked }); }
     var est = textoEstado(m);

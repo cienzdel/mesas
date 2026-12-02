@@ -215,7 +215,8 @@ function identificar(D, token) {
 
 function limites(mesa) {
   var l = MODALIDADES[mesa.modalidad] || MODALIDADES.completa;
-  var max = l.max + (mesa.modalidad === 'completa' && mesa.max13 === 'si' ? 1 : 0);
+  // max13 = plaza extra aprobada a mano por la organización: 13 en mesa completa, 7 en grupo reducido.
+  var max = l.max + (mesa.max13 === 'si' ? 1 : 0);
   return { min: l.min, max: max };
 }
 

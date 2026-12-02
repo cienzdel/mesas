@@ -13,7 +13,7 @@ las necesidades y el teléfono de cada persona, tal como los pide el restaurante
   contraseñas ni inicio de sesión). La respuesta es la misma esté o no en la lista. Los demás, sean o no de Ciencias,
   van como invitados.
 - Con el enlace crea la mesa: **completa** (10 a 12, 13 si la organización lo permite) o **grupo reducido**
-  (1 a 6, con preferencia para juntarlo con otro grupo).
+  (1 a 6, 7 si la organización lo permite, con preferencia para juntarlo con otro grupo).
 - Añade por correo o NIP a quien esté en la lista (le llega su propio enlace) y a los
   invitados por nombre (la web le da un enlace para cada uno, que reenvía por WhatsApp).
 - Cada persona rellena lo suyo: menú y plato, alergias (los 14 alérgenos y «otras»), necesidades y teléfono.
