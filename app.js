@@ -237,7 +237,7 @@
     var pub = estado.publico;
     if (!pub || pub.ok === false) {
       return pintar([h('h1', { texto: 'Mesas del Paso del Ecuador' }),
-        h('div', { clase: 'aviso error', role: 'alert', style: 'margin-top: var(--e-6)' }, h('p', { texto: (pub && pub.error) || 'No hemos podido cargar la página. Recarga en un momento.' }))]);
+        h('div', { clase: 'aviso error mt-6', role: 'alert' }, h('p', { texto: (pub && pub.error) || 'No hemos podido cargar la página. Recarga en un momento.' }))]);
     }
     var ev = pub.evento || {};
     var error = cajaError();
@@ -255,14 +255,14 @@
       h('span', { clase: 'ayuda', id: 'correo-ayuda', texto: 'Te mandamos un enlace personal a tu correo de la Universidad. No hace falta contraseña.' }),
       error);
 
-    var cerrado = !pub.abierto ? h('div', { clase: 'aviso ambar', style: 'margin-top: var(--e-6)' },
+    var cerrado = !pub.abierto ? h('div', { clase: 'aviso ambar mt-6' },
       h('p', null, h('strong', { texto: 'El plazo para montar las mesas está cerrado. ' }), 'Con tu enlace aún puedes ver tu mesa y tus datos.')) : null;
 
     var ejemplo = [];
     for (var i = 0; i < 12; i++) ejemplo.push(i < 7 ? { clase: 'lista', texto: ['LM', 'JS', 'MR', 'PN', 'EG', 'DI', 'SL'][i] } : (i < 10 ? { clase: 'pendiente', texto: ['HB', 'IC', 'AP'][i - 7] } : { clase: 'libre' }));
 
     pintar([
-      errorPrevio ? h('div', { clase: 'aviso ambar', role: 'alert', style: 'margin-bottom: var(--e-6)' }, h('p', { texto: errorPrevio })) : null,
+      errorPrevio ? h('div', { clase: 'aviso ambar mb-6', role: 'alert' }, h('p', { texto: errorPrevio })) : null,
       h('section', { clase: 'portada' },
         h('div', null,
           h('p', { clase: 'antetitulo', texto: 'Cena del ' + (ev.nombre || 'Paso del Ecuador') }),
@@ -270,7 +270,7 @@
           datosEvento(pub),
           h('p', { clase: 'entradilla', texto: 'Quien sea de Ciencias crea la mesa y añade a su gente. Cada persona elige después su menú y nos cuenta si tiene alergias o necesita algo para la cena.' }),
           cerrado || formulario),
-        h('figure', { clase: 'visual', style: 'margin: 0; display: block' },
+        h('figure', { clase: 'visual' },
           dibujoMesa({ asientos: ejemplo, cifra: '10', pie: 'de 12 personas', etiqueta: 'Ejemplo de mesa: 10 de 12 personas, 7 con sus datos y 3 pendientes' }),
           leyenda(false))),
 
@@ -283,13 +283,13 @@
 
       h('section', { clase: 'seccion', 'aria-labelledby': 'mesas' },
         h('h2', { id: 'mesas', texto: 'Dos formas de venir' }),
-        h('div', { clase: 'dos-columnas' },
-          h('div', { clase: 'tarjeta' }, h('h3', { texto: 'Mesa completa' }),
-            h('p', { clase: 'meta', style: 'margin-top: var(--e-1)', texto: 'De 10 a 12 personas' }),
-            h('p', { style: 'margin-top: var(--e-3); font-size: var(--t-ui); color: var(--texto-2)', texto: 'Os sentáis juntos. Basta con que una persona de la mesa sea de Ciencias; el resto pueden ser invitados.' })),
-          h('div', { clase: 'tarjeta', style: 'margin-top: 0' }, h('h3', { texto: 'Grupo reducido' }),
-            h('p', { clase: 'meta', style: 'margin-top: var(--e-1)', texto: 'De 1 a 6 personas' }),
-            h('p', { style: 'margin-top: var(--e-3); font-size: var(--t-ui); color: var(--texto-2)', texto: 'Completamos vuestra mesa con otro grupo. Nos decís si preferís gente de vuestra carrera o de cualquier grado.' })))),
+        h('div', { clase: 'formas' },
+          h('div', null, h('h3', { texto: 'Mesa completa' }),
+            h('p', { clase: 'cifra-forma', texto: '10 a 12 personas' }),
+            h('p', { texto: 'Os sentáis juntos. Basta con que una persona de la mesa sea de Ciencias; el resto pueden ser invitados.' })),
+          h('div', null, h('h3', { texto: 'Grupo reducido' }),
+            h('p', { clase: 'cifra-forma', texto: '1 a 6 personas' }),
+            h('p', { texto: 'Completamos vuestra mesa con otro grupo. Nos decís si preferís gente de vuestra carrera o de cualquier grado.' })))),
 
       h('section', { clase: 'seccion', 'aria-labelledby': 'dudas' },
         h('h2', { id: 'dudas', texto: 'Dudas frecuentes' }),
@@ -313,10 +313,10 @@
         h('p', { clase: 'antetitulo', texto: 'Cena del ' + ((pub.evento || {}).nombre || 'Paso del Ecuador') }),
         h('h1', { texto: 'Mira tu correo' }),
         h('p', { clase: 'entradilla' }, 'Si ', h('strong', { texto: correo }), ' está en el censo de la Facultad de Ciencias, te acabamos de mandar un enlace. Ábrelo en este móvil u ordenador para seguir.'),
-        h('div', { clase: 'aviso info', style: 'margin-top: var(--e-6)' },
+        h('div', { clase: 'aviso info mt-6' },
           h('p', { texto: 'Tarda un minuto en llegar. Si no lo ves, mira en «Spam» o «Correo no deseado».' }),
           h('p', { texto: 'Si no eres de Ciencias, no te llegará nada: pide a alguien de Ciencias que te añada a su mesa como invitado.' })),
-        h('div', { clase: 'acciones', style: 'margin-top: var(--e-6)' },
+        h('div', { clase: 'acciones mt-6' },
           h('button', { type: 'button', clase: 'boton secundario', onclick: function () { vistaPortada(); } }, 'Usar otro correo'))),
     ]);
   }
@@ -325,12 +325,12 @@
     var pub = estado.publico || {};
     pintar([h('div', { clase: 'prosa' },
       h('h1', { texto: 'Tus datos' }),
-      h('div', { clase: 'pila', style: 'margin-top: var(--e-5)' },
+      h('div', { clase: 'pila mt-5' },
         h('p', { texto: 'Organiza las mesas el Consejo de Estudiantes de la Facultad de Ciencias de la Universidad de Zaragoza (' + (pub.contacto || 'cienzdel@unizar.es') + ').' }),
         h('p', { texto: 'Pedimos sólo lo que el restaurante necesita para la cena: nombre y apellidos, carrera, menú, alergias o intolerancias, un teléfono de contacto y, si hace falta, alguna necesidad para la cena (por ejemplo, un sitio accesible). Para las personas de Ciencias usamos el censo de la Facultad sólo para comprobar el correo y saber la carrera.' }),
         h('p', { texto: 'Las alergias y necesidades las ven sólo la persona interesada y la organización, que las pasa al restaurante. Quien gestiona una mesa ve los nombres y si cada persona ha completado sus datos.' }),
         h('p', { texto: 'Los datos se guardan en una hoja privada de la cuenta del Consejo y se borran cuando pase la cena. Puedes cambiar o borrar los tuyos cuando quieras con tu enlace, o escribiéndonos.' })),
-      h('p', { style: 'margin-top: var(--e-6)' }, h('a', { href: '#', onclick: function (e) { e.preventDefault(); history.replaceState(null, '', location.pathname); arrancar(); } }, 'Volver')))]);
+      h('p', { clase: 'mt-6' }, h('a', { href: '#', onclick: function (e) { e.preventDefault(); history.replaceState(null, '', location.pathname); arrancar(); } }, 'Volver')))]);
   }
 
   /* ---------- crear mesa ---------- */
@@ -388,16 +388,16 @@
       enviar(boton, error, 'crearMesa', Object.assign({ t: estado.token }, campos.leer(form))).then(function (x) {
         if (x.ok) { estado.editando = true; aplicar(x); nota('Mesa creada. Ahora, tu menú.'); }
       });
-    } }, campos.nodos, h('div', { clase: 'acciones', style: 'margin-top: var(--e-6)' }, boton), error);
+    } }, campos.nodos, h('div', { clase: 'acciones mt-6' }, boton), error);
 
     pintar([
-      h('div', { clase: 'prosa', style: 'margin-bottom: var(--e-8)' },
+      h('div', { clase: 'prosa mb-8' },
         h('p', { clase: 'antetitulo', texto: c.nombre + ' ' + c.apellidos + (c.grado ? ' · ' + c.grado : '') }),
         h('h1', { texto: 'Crea tu mesa' }),
         h('p', { clase: 'entradilla' }, '¿Alguien de tu grupo ya la ha creado? Entonces no hagas nada: pídele que te añada con tu correo, ',
           h('strong', { texto: c.correo }), ', y te llegará tu enlace.')),
-      !pub.abierto ? h('div', { clase: 'aviso ambar', style: 'margin-bottom: var(--e-6)' }, h('p', { texto: 'El plazo para montar las mesas está cerrado.' })) : null,
-      h('div', { style: 'max-width: 720px' }, form),
+      !pub.abierto ? h('div', { clase: 'aviso ambar mb-6' }, h('p', { texto: 'El plazo para montar las mesas está cerrado.' })) : null,
+      h('div', { clase: 'ancho-formulario' }, form),
     ]);
   }
 
@@ -447,11 +447,12 @@
         dibujoMesa({ asientos: asientosDe(r), cifra: String(m.total), pie: m.modalidad === 'reducida' ? 'de ' + m.max + ' en vuestro grupo' : 'de ' + m.max + ' personas',
           etiqueta: m.total + ' de ' + m.max + ' personas; ' + m.completas + ' con sus datos' }),
         h('div', null,
+          h('p', { clase: 'cuenta', texto: m.total + ' de ' + m.max + (m.modalidad === 'reducida' ? ' en vuestro grupo' : ' personas') }),
           h('p', { clase: 'estado-mesa' }, h('span', { clase: 'estado ' + est.clase, texto: est.texto })),
           leyenda(m.modalidad === 'reducida'))));
 
     var principal = h('div', null,
-      cerrado ? h('div', { clase: 'aviso ambar', style: 'margin-bottom: var(--e-6)' }, h('p', { texto: 'El plazo está cerrado: puedes ver la mesa, pero ya no cambiarla. Si necesitas algo, escríbenos a ' + (pub.contacto || 'cienzdel@unizar.es') + '.' })) : null,
+      cerrado ? h('div', { clase: 'aviso ambar mb-6' }, h('p', { texto: 'El plazo está cerrado: puedes ver la mesa, pero ya no cambiarla. Si necesitas algo, escríbenos a ' + (pub.contacto || 'cienzdel@unizar.es') + '.' })) : null,
       bloqueMisDatos(r, cerrado),
       bloquePersonas(r, cerrado),
       r.responsable && !cerrado ? bloqueAjustes(r) : null);
@@ -479,7 +480,7 @@
           h('dt', { texto: 'Alergias' }), h('dd', { texto: alergias || 'Ninguna' }),
           h('dt', { texto: 'Necesidades' }), h('dd', { texto: yo.necesidades || 'Ninguna' }),
           h('dt', { texto: 'Teléfono' }), h('dd', { texto: yo.telefono || 'Sin poner' })),
-        !cerrado ? h('div', { clase: 'acciones', style: 'margin-top: var(--e-5)' },
+        !cerrado ? h('div', { clase: 'acciones mt-5' },
           h('button', { type: 'button', clase: 'boton secundario', onclick: function () { estado.editando = true; vistaPersona(estado.datos); enfocar('#mis-datos'); } }, 'Cambiar mis datos')) : null);
     }
     return formularioMisDatos(r);
@@ -527,7 +528,7 @@
       var sub = h('div', { clase: 'subbloque', hidden: !valor }, contenido);
       var fs = h('fieldset', { onchange: function (e) { if (e.target.name === nombre) { sub.hidden = e.target.value !== 'si'; } } },
         h('legend', { texto: legenda }),
-        detalle ? h('span', { clase: 'ayuda', style: 'margin: calc(var(--e-1) * -1) 0 var(--e-2)', texto: detalle }) : null,
+        detalle ? h('span', { clase: 'ayuda', texto: detalle }) : null,
         h('div', { clase: 'segmentos' },
           h('label', { clase: 'segmento' }, h('input', { type: 'radio', name: nombre, value: 'no', checked: !valor }), h('span', null, 'No')),
           h('label', { clase: 'segmento' }, h('input', { type: 'radio', name: nombre, value: 'si', checked: !!valor }), h('span', null, 'Sí'))),
@@ -550,7 +551,7 @@
     var telefono = h('label', { clase: 'campo' },
       h('span', { clase: 'etiqueta', texto: 'Teléfono de contacto' }),
       h('span', { clase: 'ayuda', texto: 'Lo pide el restaurante. Sólo lo ve la organización.' }),
-      h('input', { type: 'tel', name: 'telefono', autocomplete: 'tel', inputmode: 'tel', value: yo.telefono || '', required: true, placeholder: '600 000 000', style: 'max-width: 280px' }));
+      h('input', { type: 'tel', name: 'telefono', autocomplete: 'tel', inputmode: 'tel', value: yo.telefono || '', required: true, placeholder: '600 000 000', clase: 'campo-corto' }));
 
     var form = h('form', { clase: 'tarjeta', novalidate: true, 'aria-labelledby': 'mis-datos', onsubmit: function (e) {
       e.preventDefault();
@@ -568,10 +569,10 @@
     } },
       h('div', { clase: 'cabeza' }, h('h2', { id: 'mis-datos', texto: 'Tus datos' }),
         yo.tipo === 'ciencias' ? h('span', { clase: 'meta', texto: [yo.nombre, yo.apellidos].join(' ') + (yo.grado ? ' · ' + yo.grado : '') }) : null),
-      !yo.completa ? h('p', { clase: 'meta', style: 'margin-bottom: var(--e-5)', texto: 'Falta tu menú. Tardas un minuto.' }) : null,
-      nombreCampos ? [nombreCampos, h('div', { style: 'height: var(--e-5)' })] : null,
+      !yo.completa ? h('p', { clase: 'meta mb-5', texto: 'Falta tu menú. Tardas un minuto.' }) : null,
+      nombreCampos,
       tipos, campoPlato, alergias, necesidades, telefono,
-      h('div', { clase: 'acciones', style: 'margin-top: var(--e-6)' }, boton,
+      h('div', { clase: 'acciones mt-6' }, boton,
         yo.completa ? h('button', { type: 'button', clase: 'boton texto', onclick: function () { estado.editando = false; vistaPersona(estado.datos); } }, 'Cancelar') : null),
       error);
     return form;
@@ -602,8 +603,8 @@
       h('div', { clase: 'cabeza' }, h('h2', { id: 'personas', texto: 'Personas de la mesa' }), h('span', { clase: 'meta', texto: m.total + ' de ' + m.max })),
       lista,
       estado.ultimoInvitado ? panelEnlaceNuevo(r) : null,
-      r.responsable && !cerrado ? (hueco ? formulariosAnadir(r) : h('p', { clase: 'meta', style: 'margin-top: var(--e-4)', texto: m.modalidad === 'reducida' ? 'Vuestro grupo está completo. Si sois más, cambiad a mesa completa en «Ajustes de la mesa».' : 'La mesa está llena.' })) : null,
-      !r.responsable ? h('p', { clase: 'meta', style: 'margin-top: var(--e-4)', texto: 'Si hay que añadir o quitar a alguien, díselo a ' + r.nombreResponsable + '.' }) : null);
+      r.responsable && !cerrado ? (hueco ? formulariosAnadir(r) : h('p', { clase: 'meta mt-4', texto: m.modalidad === 'reducida' ? 'Vuestro grupo está completo. Si sois más, cambiad a mesa completa en «Ajustes de la mesa».' : 'La mesa está llena.' })) : null,
+      !r.responsable ? h('p', { clase: 'meta mt-4', texto: 'Si hay que añadir o quitar a alguien, díselo a ' + r.nombreResponsable + '.' }) : null);
     return seccion;
   }
 
@@ -636,7 +637,7 @@
   }
 
   function botonQuitar(p) {
-    var envoltura = h('span', { style: 'display: inline-flex; gap: var(--e-1)' });
+    var envoltura = h('span', { clase: 'en-fila' });
     function normal() {
       envoltura.textContent = '';
       envoltura.appendChild(h('button', { type: 'button', clase: 'boton texto peligro', 'aria-label': 'Quitar a ' + p.nombre, onclick: confirmar }, 'Quitar'));
@@ -680,7 +681,7 @@
       });
     } },
       h('h3', { texto: 'Alguien de Ciencias' }),
-      h('p', { clase: 'meta', style: 'margin: var(--e-1) 0 var(--e-3)', texto: 'Le llega un correo con su enlace para elegir menú.' }),
+      h('p', { clase: 'meta mt-1 mb-3', texto: 'Le llega un correo con su enlace para elegir menú.' }),
       h('div', { clase: 'en-linea' }, correo, botonC), errorC);
 
     var nombre = h('input', { type: 'text', name: 'nombre', autocomplete: 'off', placeholder: 'Nombre', 'aria-label': 'Nombre', maxlength: '60' });
@@ -694,11 +695,11 @@
       });
     } },
       h('h3', { texto: 'Una persona invitada' }),
-      h('p', { clase: 'meta', style: 'margin: var(--e-1) 0 var(--e-3)', texto: 'De fuera de Ciencias. Te damos un enlace para que se lo pases.' }),
-      h('div', { clase: 'fila-campos', style: 'grid-template-columns: repeat(auto-fit, minmax(140px, 1fr))' }, nombre, apellidos),
-      h('div', { style: 'margin-top: var(--e-3)' }, botonI), errorI);
+      h('p', { clase: 'meta mt-1 mb-3', texto: 'De fuera de Ciencias. Te damos un enlace para que se lo pases.' }),
+      h('div', { clase: 'fila-campos estrecha' }, nombre, apellidos),
+      h('div', { clase: 'mt-3' }, botonI), errorI);
 
-    return h('div', { clase: 'dos-columnas', style: 'margin-top: var(--e-6); padding-top: var(--e-6); border-top: var(--borde) solid var(--linea)' }, formC, formI);
+    return h('div', { clase: 'dos-columnas separado' }, formC, formI);
   }
 
   function bloqueAjustes(r) {
@@ -707,10 +708,10 @@
     var error = cajaError();
     var campos = camposMesa(pub, m, 'a-');
     var boton = h('button', { type: 'submit', clase: 'boton secundario' }, 'Guardar ajustes');
-    var form = h('form', { novalidate: true, style: 'margin-top: var(--e-4)', onsubmit: function (e) {
+    var form = h('form', { novalidate: true, clase: 'mt-4', onsubmit: function (e) {
       e.preventDefault();
       enviar(boton, error, 'editarMesa', Object.assign({ t: estado.token }, campos.leer(form))).then(function (x) { if (x.ok) { aplicar(x); nota('Mesa actualizada'); } });
-    } }, campos.nodos, h('div', { clase: 'acciones', style: 'margin-top: var(--e-5)' }, boton), error);
+    } }, campos.nodos, h('div', { clase: 'acciones mt-5' }, boton), error);
     var borrar = null;
     if (m.total === 1) {
       var errorB = cajaError();
@@ -718,8 +719,8 @@
         if (bb.dataset.confirmar !== 'si') { bb.dataset.confirmar = 'si'; bb.textContent = 'Pulsa otra vez para borrar la mesa'; return; }
         enviar(bb, errorB, 'borrarMesa', { t: estado.token }).then(function (x) { if (x.ok) { aplicar(x); nota('Mesa borrada'); } });
       } }, 'Borrar la mesa');
-      borrar = h('div', { style: 'margin-top: var(--e-6); padding-top: var(--e-4); border-top: var(--borde) solid var(--linea)' },
-        h('p', { clase: 'meta', style: 'margin-bottom: var(--e-2)', texto: 'Si os habéis apuntado en otra mesa, puedes borrar esta mientras estés sólo tú.' }), bb, errorB);
+      borrar = h('div', { clase: 'separado-suave' },
+        h('p', { clase: 'meta mb-2', texto: 'Si os habéis apuntado en otra mesa, puedes borrar esta mientras estés sólo tú.' }), bb, errorB);
     }
     return h('section', { clase: 'tarjeta', 'aria-label': 'Ajustes de la mesa' },
       h('details', { clase: 'ajustes' }, h('summary', null, 'Ajustes de la mesa', icono('abajo')), form, borrar));
@@ -735,15 +736,15 @@
     var error = cajaError();
     var campo = h('input', { type: 'password', id: 'clave', autocomplete: 'current-password', required: true });
     var boton = h('button', { type: 'submit', clase: 'boton' }, 'Entrar');
-    pintar([h('div', { style: 'max-width: 420px' },
+    pintar([h('div', { clase: 'ancho-estrecho' },
       h('h1', { texto: 'Organización' }),
       h('p', { clase: 'entradilla', texto: 'Para quien organiza la cena en el Consejo.' }),
-      h('form', { clase: 'tarjeta', style: 'margin-top: var(--e-6)', onsubmit: function (e) {
+      h('form', { clase: 'tarjeta mt-6', onsubmit: function (e) {
         e.preventDefault();
         enviar(boton, error, 'admin', { clave: campo.value }).then(function (r) {
           if (r.ok) { try { sessionStorage.setItem(CLAVE_ADMIN, campo.value); } catch (x) { /* nada */ } estado.admin = r; vistaAdmin(); }
         });
-      } }, h('label', { clase: 'etiqueta', for: 'clave', texto: 'Clave' }), campo, h('div', { style: 'margin-top: var(--e-4)' }, boton), error))]);
+      } }, h('label', { clase: 'etiqueta', for: 'clave', texto: 'Clave' }), campo, h('div', { clase: 'mt-4' }, boton), error))]);
   }
 
   function cargarAdmin(clave) {
@@ -836,13 +837,13 @@
     // Ajustes
     var errorAj = cajaError();
     var plazoLocal = A.config.plazo ? new Date(new Date(A.config.plazo).getTime() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16) : '';
-    var campoPlazo = h('input', { type: 'datetime-local', value: plazoLocal, style: 'max-width: 260px' });
-    var abierto = h('label', { clase: 'casilla', style: 'display: inline-flex' }, h('input', { type: 'checkbox', checked: A.config.abierto || false }), 'Inscripción abierta');
+    var campoPlazo = h('input', { type: 'datetime-local', value: plazoLocal, clase: 'campo-corto' });
+    var abierto = h('label', { clase: 'casilla en-fila-casilla' }, h('input', { type: 'checkbox', checked: A.config.abierto || false }), 'Inscripción abierta');
     var botonAj = h('button', { type: 'button', clase: 'boton secundario', onclick: function () {
       accionAdmin(botonAj, errorAj, 'adminConfig', { abierto: abierto.querySelector('input').checked, plazo: campoPlazo.value ? new Date(campoPlazo.value).toISOString() : '' });
     } }, 'Guardar');
     var errorMenus = cajaError();
-    var textoMenus = h('textarea', { rows: '10', style: 'font-family: ui-monospace, Consolas, monospace; font-size: var(--t-meta)', texto: JSON.stringify(A.config.menus, null, 2) });
+    var textoMenus = h('textarea', { rows: '10', clase: 'codigo', texto: JSON.stringify(A.config.menus, null, 2) });
     var botonMenus = h('button', { type: 'button', clase: 'boton secundario', onclick: function () {
       var m; try { m = JSON.parse(textoMenus.value); } catch (e) { errorMenus.textContent = 'No es JSON válido.'; errorMenus.hidden = false; return; }
       accionAdmin(botonMenus, errorMenus, 'adminConfig', { menus: m });
@@ -853,11 +854,11 @@
         h('div', { clase: 'acciones' },
           h('button', { type: 'button', clase: 'boton secundario', onclick: function () { exportarSella(A); } }, icono('descargar'), 'CSV para Sella'),
           h('button', { type: 'button', clase: 'boton texto', onclick: function () { exportarTodo(A); } }, icono('descargar'), 'CSV completo'))),
-      h('div', { clase: 'acciones' }, abierto, h('label', null, h('span', { clase: 'etiqueta', texto: 'Plazo' }), campoPlazo), h('div', { style: 'align-self: flex-end' }, botonAj)),
+      h('div', { clase: 'acciones' }, abierto, h('label', null, h('span', { clase: 'etiqueta', texto: 'Plazo' }), campoPlazo), h('div', { clase: 'abajo' }, botonAj)),
       errorAj,
-      h('details', { clase: 'ajustes', style: 'margin-top: var(--e-4)' }, h('summary', null, 'Menús', icono('abajo')),
-        h('p', { clase: 'meta', style: 'margin-bottom: var(--e-2)', texto: 'tipos: id, nombre y platos. Quita «provisional» cuando sean los definitivos de Sella.' }),
-        textoMenus, h('div', { style: 'margin-top: var(--e-3)' }, botonMenus), errorMenus));
+      h('details', { clase: 'ajustes mt-4' }, h('summary', null, 'Menús', icono('abajo')),
+        h('p', { clase: 'meta mb-2', texto: 'tipos: id, nombre y platos. Quita «provisional» cuando sean los definitivos de Sella.' }),
+        textoMenus, h('div', { clase: 'mt-3' }, botonMenus), errorMenus));
 
     // Totales de menú
     var conteo = {};
@@ -875,16 +876,16 @@
       avisos.length ? h('div', { clase: 'tabla-envoltorio' }, h('table', null,
         h('thead', null, h('tr', null, ['Mesa', 'Persona', 'Alergias', 'Necesidades'].map(function (t) { return h('th', { texto: t }); }))),
         h('tbody', null, avisos.map(function (x) {
-          return h('tr', null, h('td', { texto: x.m.numero || '—' }), h('td', { texto: [x.p.nombre, x.p.apellidos].join(' ') }),
+          return h('tr', null, h('td', { texto: x.m.numero || 'Sin número' }), h('td', { texto: [x.p.nombre, x.p.apellidos].join(' ') }),
             h('td', { texto: x.p.alergias.concat(x.p.alergiasOtras ? [x.p.alergiasOtras] : []).join(', ') }), h('td', { clase: x.p.necesidades ? 'marca-alerta' : '', texto: x.p.necesidades }));
         })))) : h('p', { clase: 'meta', texto: 'Nadie ha indicado alergias ni necesidades todavía.' }));
 
     // Propuesta de agrupación
     var propuesta = propuestaGrupos(A);
     var bloquePropuesta = propuesta.length ? h('section', { clase: 'tarjeta' }, h('h2', { texto: 'Grupos reducidos sin mesa' }),
-      h('p', { clase: 'meta', style: 'margin-bottom: var(--e-3)', texto: 'Propuesta automática según sus preferencias. Para juntarlos, pon el mismo número de mesa a cada grupo.' }),
-      h('ol', { style: 'margin: 0; padding-left: var(--e-6)' }, propuesta.map(function (x) {
-        return h('li', { style: 'margin-top: var(--e-2)' },
+      h('p', { clase: 'meta mb-3', texto: 'Propuesta automática según sus preferencias. Para juntarlos, pon el mismo número de mesa a cada grupo.' }),
+      h('ol', { clase: 'lista-numerada' }, propuesta.map(function (x) {
+        return h('li', null,
           h('strong', { texto: x.total + ' personas' }), ' · ' + (x.clave === 'general' ? 'sin preferencia de carrera' : x.clave.replace('carrera:', '')) + ': ',
           x.grupos.map(function (g) { return (g.nombre || 'Grupo de ' + g.responsable) + ' (' + g.total + ')'; }).join(' + '));
       }))) : null;
@@ -893,7 +894,7 @@
     var porNumero = {};
     A.mesas.forEach(function (m) { (porNumero[m.numero || ''] = porNumero[m.numero || ''] || []).push(m); });
     var numeros = Object.keys(porNumero).sort(function (a, b) { return a === '' ? -1 : b === '' ? 1 : (+a) - (+b); });
-    var listaMesas = h('section', { 'aria-labelledby': 'lista-mesas', style: 'margin-top: var(--e-10)' },
+    var listaMesas = h('section', { 'aria-labelledby': 'lista-mesas', clase: 'mt-10' },
       h('h2', { id: 'lista-mesas', texto: 'Mesas' }),
       numeros.map(function (n) {
         var grupo = porNumero[n];
@@ -919,13 +920,13 @@
     var numero = h('input', { type: 'text', inputmode: 'numeric', value: m.numero || '', 'aria-label': 'Número de mesa', clase: 'numero', placeholder: 'N.º',
       onclick: function (e) { e.stopPropagation(); }, onkeydown: function (e) { if (e.key === ' ' || e.key === 'Enter') e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); guardar(); } } });
     var notas = h('textarea', { rows: '2', maxlength: '300', 'aria-label': 'Notas internas', placeholder: 'Notas internas', texto: m.notas || '' });
-    var max13 = h('label', { clase: 'casilla', style: 'display: inline-flex' }, h('input', { type: 'checkbox', checked: m.max13 || false }), 'Permitir 13');
+    var max13 = h('label', { clase: 'casilla en-fila-casilla' }, h('input', { type: 'checkbox', checked: m.max13 || false }), 'Permitir 13');
     var boton = h('button', { type: 'button', clase: 'boton secundario', onclick: function () { guardar(); } }, 'Guardar');
     function guardar() { accionAdmin(boton, error, 'adminMesa', { id: m.id, numero: numero.value, notas: notas.value, max13: max13.querySelector('input').checked }); }
     var est = textoEstado(m);
     return h('details', { clase: 'tarjeta mesa-admin' },
       h('summary', null, numero,
-        h('div', null, h('div', { style: 'font-weight: var(--peso-medio)', texto: (m.nombre || 'Mesa de ' + m.responsable) }),
+        h('div', null, h('div', { clase: 'fuerte', texto: (m.nombre || 'Mesa de ' + m.responsable) }),
           h('div', { clase: 'meta', texto: (m.modalidad === 'reducida' ? 'Grupo reducido' + (m.preferencia === 'carrera' ? ' · prefiere ' + m.gradoPref : m.preferencia === 'facultad' ? ' · cualquiera de la facultad' : ' · le da igual') : 'Mesa completa') + ' · ' + m.responsable })),
         h('span', { clase: 'estado ' + est.clase, texto: m.total + '/' + m.max + ' · ' + (m.estado === 'lista' ? 'lista' : est.texto.toLowerCase()) })),
       h('div', { clase: 'cuerpo' },
@@ -941,7 +942,7 @@
               h('td', { texto: p.telefono }),
               h('td', null, botonQuitarAdmin(p)));
           })))),
-        h('div', { clase: 'acciones', style: 'margin-top: var(--e-4)' }, h('div', { style: 'flex: 1; min-width: 220px' }, notas), max13, boton),
+        h('div', { clase: 'acciones mt-4' }, h('div', { clase: 'crece' }, notas), max13, boton),
         error));
   }
 
