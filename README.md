@@ -42,8 +42,8 @@ las necesidades y el teléfono de cada persona, tal como los pide el restaurante
 
 ## Puesta en marcha (cuenta cienzdel@unizar.es)
 
-1. Proyecto nuevo en script.google.com con dos archivos de script, `api` (= `servidor/api.js`) y `gas`
-   (= `servidor/gas.js`), y el manifiesto `appsscript.json` (Configuración → «Mostrar el archivo de manifiesto»).
+1. Proyecto «Mesas Paso del Ecuador 2027» en script.google.com: `Código.gs` = `servidor/api.js` seguido de
+   `servidor/gas.js`, y el manifiesto `appsscript.json` (Configuración → «Mostrar el archivo de manifiesto»).
 2. Ejecutar `preparar` una vez: crea la hoja privada y escribe la **clave de organización** en el registro.
 3. Implementar → Nueva implementación → Aplicación web, ejecutar como «Yo», acceso «Cualquier usuario».
    Copiar la URL en `config.js`.
@@ -51,5 +51,5 @@ las necesidades y el teléfono de cada persona, tal como los pide el restaurante
    `python herramientas/subir_censo.py --url URL --clave CLAVE NIP_censo_ciencias_2026.csv [altas.csv …]`
 5. En `#admin`: plazo, menús definitivos (quitar `"provisional": true`).
 
-Al cambiar el código: pegar `api.js`/`gas.js` y «Gestionar implementaciones → Editar → Versión nueva»
+Al cambiar el código: pegar `api.js` + `gas.js` en `Código.gs` y «Gestionar implementaciones → Editar → Versión nueva»
 (la URL no cambia).
