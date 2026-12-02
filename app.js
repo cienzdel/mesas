@@ -504,11 +504,14 @@
       : null;
 
     var platos = h('div', { clase: 'segmentos' });
+    var detalleMenu = h('p', { clase: 'ayuda detalle-menu' });
     var campoPlato = h('fieldset', null, h('legend', { texto: 'Plato principal' }), platos);
     function pintarPlatos(tipoId, elegido) {
       platos.textContent = '';
       var t = menus.filter(function (x) { return x.id === tipoId; })[0];
       campoPlato.hidden = !t;
+      detalleMenu.hidden = !(t && t.detalle);
+      detalleMenu.textContent = t && t.detalle ? t.detalle : '';
       if (!t) return;
       t.platos.forEach(function (p) {
         platos.appendChild(h('label', { clase: 'segmento' },
@@ -521,6 +524,7 @@
       h('div', { clase: 'segmentos' }, menus.map(function (t) {
         return h('label', { clase: 'segmento' }, h('input', { type: 'radio', name: 'menuTipo', value: t.id, checked: yo.menuTipo === t.id || false, required: true }), h('span', null, icono('check', 'marca-check'), t.nombre));
       })),
+      detalleMenu,
       (pub.menus || {}).provisional ? h('span', { clase: 'ayuda', texto: 'Menús provisionales: si el restaurante los cambia, te avisaremos para que vuelvas a elegir.' }) : null);
     pintarPlatos(yo.menuTipo, yo.plato);
 
@@ -857,7 +861,7 @@
       h('div', { clase: 'acciones' }, abierto, h('label', null, h('span', { clase: 'etiqueta', texto: 'Plazo' }), campoPlazo), h('div', { clase: 'abajo' }, botonAj)),
       errorAj,
       h('details', { clase: 'ajustes mt-4' }, h('summary', null, 'Menús', icono('abajo')),
-        h('p', { clase: 'meta mb-2', texto: 'tipos: id, nombre y platos. Quita «provisional» cuando sean los definitivos de Sella.' }),
+        h('p', { clase: 'meta mb-2', texto: 'tipos: id, nombre, platos y detalle (lo que incluye, opcional). Quita «provisional» cuando sean los definitivos de Sella.' }),
         textoMenus, h('div', { clase: 'mt-3' }, botonMenus), errorMenus));
 
     // Totales de menú

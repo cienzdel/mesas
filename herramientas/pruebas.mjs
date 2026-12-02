@@ -103,7 +103,7 @@ prueba('invitados: enlace para el responsable, datos propios y validación', () 
   let v = api({ accion: 'yo', t: ti });
   assert.equal(v.yo.tipo, 'invitado');
   assert.equal(v.miembros.some((m) => m.enlace), false, 'el invitado no ve enlaces de otros');
-  assert.match(api({ accion: 'guardarDatos', t: ti, datos: { menuTipo: 'normal', plato: 'Costillas', telefono: '12' } }).error, /teléfono/);
+  assert.match(api({ accion: 'guardarDatos', t: ti, datos: { menuTipo: 'normal', plato: 'Costillar de cerdo BBQ', telefono: '12' } }).error, /teléfono/);
   assert.match(api({ accion: 'guardarDatos', t: ti, datos: { menuTipo: 'normal', plato: 'Pizza', telefono: '600000000' } }).error, /plato/);
   v = api({ accion: 'guardarDatos', t: ti, datos: { nombre: 'Andrés', apellidos: 'Pérez Moreno', menuTipo: 'vegano', plato: 'Cachopo vegano',
     telefono: '+34 600 000 000', alergias: ['Gluten', 'Veneno'], alergiasOtras: 'kiwi', necesidades: 'Silla de ruedas' } });

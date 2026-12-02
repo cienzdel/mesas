@@ -38,13 +38,33 @@ var ALERGENOS = ['Gluten', 'Crustáceos', 'Huevo', 'Pescado', 'Cacahuete', 'Soja
 var GRADOS = ['Biotecnología', 'Física', 'Geología', 'Matemáticas', 'Óptica y Optometría', 'Química', 'Física y Matemáticas'];
 
 var MENUS_POR_DEFECTO = {
-  provisional: true,
-  tipos: [
-    { id: 'normal', nombre: 'Normal', platos: ['Costillas', 'Lubina'] },
-    { id: 'vegetariano', nombre: 'Vegetariano', platos: ['Por confirmar'] },
-    { id: 'vegano', nombre: 'Vegano', platos: ['Cachopo vegano'] },
-    { id: 'halal', nombre: 'Halal', platos: ['Lubina'] },
-  ],
+  "tipos": [
+    {
+      "id": "normal",
+      "nombre": "Normal",
+      "platos": [
+        "Costillar de cerdo BBQ",
+        "Lubina al horno"
+      ],
+      "detalle": "Copa de cava de bienvenida. Centros de mesa: mollete de langostinos y kimchi, rulo de cabra empanado con mermelada de tomate, croqueta cremosa de jamón y patatas revolconas con crispy bacon y cheddar. Entrante: canelón de pollo trufado con crema de boletus. Principal: costillar de cerdo BBQ con patatas a lo pobre, o lubina al horno con verduras de temporada salteadas. Postre: cremoso de lima y menta o cremoso tropical de mango y coco, el mismo para todos."
+    },
+    {
+      "id": "vegano",
+      "nombre": "Vegano",
+      "platos": [
+        "Cachopo vegano"
+      ],
+      "detalle": "Copa de cava de bienvenida. Centros de mesa: mini pita de green tuna, bao de pulled chicken, samosas de verduras y curry y tequeño de queso con mermelada de pimiento rojo. Entrante: moussaka vegetal con salsa de tomate. Principal: cachopo vegano con patatas. Postre: mochi de pistacho."
+    },
+    {
+      "id": "halal",
+      "nombre": "Halal",
+      "platos": [
+        "Lubina al horno"
+      ],
+      "detalle": "El menú normal con lubina al horno de plato principal. Se lo indicamos así al restaurante."
+    }
+  ]
 };
 
 var EVENTO_POR_DEFECTO = {

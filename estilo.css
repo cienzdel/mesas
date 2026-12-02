@@ -476,3 +476,4 @@ tbody tr:hover { background: var(--fondo); }
   *, *::before, *::after { transition-duration: 0ms !important; animation-duration: 1ms !important; animation-iteration-count: 1 !important; }
   .boton[aria-busy="true"]::after, .cargando::before { animation: none; opacity: 0.5; }
 }
+.detalle-menu { max-width: var(--medida); margin-top: var(--e-3); }
