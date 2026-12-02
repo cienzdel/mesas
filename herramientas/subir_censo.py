@@ -1,14 +1,20 @@
-"""Sube el censo de Ciencias a la hoja privada del Apps Script (pestaña Censo).
+"""Sube la lista del Paso del Ecuador a la hoja privada del Apps Script (pestaña Censo).
 
-El CSV no se copia nunca al repositorio: se lee de su carpeta y se manda por HTTPS a la
-aplicación web, que sólo lo acepta con la clave de organización.
+Pueden crear mesa y recibir su propio enlace sólo quienes pudieron votar el sitio de la cena
+(LimeSurvey 902801): el estudiantado de 2.º y las excepciones añadidas entonces. El resto de la
+gente, sea o no de Ciencias, entra como invitada.
 
-    python herramientas/subir_censo.py --url URL_APLICACION --clave CLAVE CENSO.csv [EXTRA.csv ...]
+Ningún CSV se copia al repositorio: se leen de su carpeta y se mandan por HTTPS a la aplicación
+web, que sólo los acepta con la clave de organización.
 
-CENSO.csv: el del Consejo (Apellidos;Nombre;Plan | Grupo | Curso;NIP;Correo;Otras coincidencias).
-EXTRA.csv: altas que no están en el censo, en el formato de LimeSurvey que usa la votación del
-Paso del Ecuador (firstname,lastname,email,...,attribute_1=grado). Se añaden si no están ya.
-Con --probar sólo cuenta las filas, sin enviar nada.
+    python herramientas/subir_censo.py --url URL --clave CLAVE --censo CENSO.csv LISTA.csv [LISTA.csv ...]
+
+LISTA.csv: participantes de LimeSurvey (firstname,lastname,email,...,attribute_1=grado,attribute_2=origen),
+  p. ej. salida/participantes_902801.csv, recursos_*.csv, anadidos_*.csv y prueba_840878.csv.
+--censo: el censo del Consejo (Apellidos;Nombre;Plan | Grupo | Curso;NIP;Correo;...). Sólo se usa
+  para completar grado, curso y grupo de quien está en las listas; no añade a nadie.
+--quitar CORREO: deja fuera a alguien (repetible).
+Con --probar sólo cuenta, sin enviar nada.
 """
 import argparse
 import csv
@@ -52,37 +58,48 @@ def del_censo(fila):
     trozos = [[x.strip() for x in p.split('|')] + ['', '', ''] for p in planes]
     # Con varios planes, el del curso más alto (como en la votación del Paso del Ecuador).
     elegido = max(trozos, key=lambda t: curso_num(t[2])) if trozos else ['', '', '']
-    return {'correo': correo, 'nip': nip or correo.split('@')[0], 'nombre': (fila.get('Nombre') or '').strip(),
-            'apellidos': (fila.get('Apellidos') or '').strip(), 'grado': grado_de(elegido[0]), 'curso': elegido[2], 'grupo': elegido[1]}
+    return {'correo': correo.lower(), 'nip': nip, 'grado': grado_de(elegido[0]), 'curso': elegido[2], 'grupo': elegido[1]}
 
 
-def de_extra(fila):
-    correo = (fila.get('email') or '').strip()
+def de_lista(fila):
+    correo = (fila.get('email') or '').strip().lower()
     grado = (fila.get('attribute_1') or '').strip()
+    grado = {'MatInf': 'Matemáticas e Informática', 'Óptica': 'Óptica y Optometría', '-': ''}.get(grado, grado)
     return {'correo': correo, 'nip': correo.split('@')[0], 'nombre': (fila.get('firstname') or '').strip(),
-            'apellidos': (fila.get('lastname') or '').strip(), 'grado': {'MatInf': 'Matemáticas e Informática'}.get(grado, grado), 'curso': '', 'grupo': ''}
+            'apellidos': (fila.get('lastname') or '').strip(), 'grado': grado, 'curso': '', 'grupo': ''}
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--url')
     ap.add_argument('--clave')
+    ap.add_argument('--censo')
+    ap.add_argument('--quitar', action='append', default=[])
     ap.add_argument('--probar', action='store_true')
-    ap.add_argument('censo')
-    ap.add_argument('extras', nargs='*')
+    ap.add_argument('listas', nargs='+')
     a = ap.parse_args()
 
-    filas = [del_censo(f) for f in leer(a.censo)]
-    vistos = {f['correo'].lower() for f in filas if f['correo']}
-    for ruta in a.extras:
+    censo = {}
+    if a.censo:
+        for f in leer(a.censo):
+            c = del_censo(f)
+            if c['correo']:
+                censo[c['correo']] = c
+    quitar = {q.strip().lower() for q in a.quitar}
+
+    filas, vistos = [], set()
+    for ruta in a.listas:
         for f in leer(ruta):
-            e = de_extra(f)
-            if e['correo'] and e['correo'].lower() not in vistos:
-                filas.append(e)
-                vistos.add(e['correo'].lower())
-    filas = [f for f in filas if f['correo']]
-    sin_grado = sum(1 for f in filas if not f['grado'])
-    print(f'{len(filas)} personas ({sin_grado} sin grado)')
+            p = de_lista(f)
+            if not p['correo'] or p['correo'] in vistos or p['correo'] in quitar:
+                continue
+            vistos.add(p['correo'])
+            c = censo.get(p['correo'])
+            if c:
+                p.update({k: c[k] for k in ('nip', 'grado', 'curso', 'grupo') if c[k]})
+            filas.append(p)
+    print(f'{len(filas)} personas en la lista ({sum(1 for f in filas if f["correo"] in censo)} cruzadas con el censo, '
+          f'{sum(1 for f in filas if not f["grado"])} sin grado)')
     if a.probar:
         return
     if not a.url or not a.clave:

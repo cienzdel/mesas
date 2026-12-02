@@ -207,7 +207,7 @@ function identificar(D, token) {
   var ya = D.personaPorCorreo(e.ref);
   if (ya) { reasignarEnlaces(D, 'acceso', e.ref, 'persona', ya.id); return { persona: ya }; }
   var c = D.censo(e.ref);
-  if (!c) fallo('Tu correo ya no figura en el censo de Ciencias. Escríbenos a cienzdel@unizar.es.');
+  if (!c) fallo('Tu correo ya no figura en la lista del Paso del Ecuador. Escríbenos a cienzdel@unizar.es.');
   return { acceso: c };
 }
 
@@ -337,7 +337,7 @@ acciones.publico = function (D) { return vistaPublica(D); };
 acciones.pedirEnlace = function (D, q) {
   var correo = normalizarCorreo(q.correo);
   if (!correo) fallo('Escribe tu correo de Unizar (por ejemplo, 812345@unizar.es) o tu NIP.');
-  // La respuesta es la misma esté o no en el censo, para no revelar quién es de Ciencias.
+  // La respuesta es la misma esté o no en la lista, para no revelar quién está.
   var respuesta = { correo: correo };
   var c = D.censo(correo);
   if (!c) return respuesta;
@@ -481,7 +481,7 @@ acciones.anadirCiencias = function (D, q) {
   var correo = normalizarCorreo(q.correo);
   if (!correo) fallo('Escribe su correo de Unizar o su NIP.');
   var c = D.censo(correo);
-  if (!c) fallo('Ese correo no está en el censo de Ciencias. Si viene igualmente, añádelo como invitado.');
+  if (!c) fallo('Ese correo no está en la lista del Paso del Ecuador (2.º y excepciones). Añádelo como invitado.');
   var ya = D.personaPorCorreo(correo);
   if (ya) fallo(ya.mesaId === r.mesa.id ? c.nombre + ' ya está en tu mesa.' : c.nombre + ' ya está en otra mesa. Tiene que salir de ella antes.');
   hayHueco(D, r.mesa);
@@ -539,7 +539,7 @@ function quitar(D, p) {
 acciones.reenviar = function (D, q) {
   var r = comoResponsable(D, q);
   var p = D.persona(texto(q.id, 40));
-  if (!p || p.mesaId !== r.mesa.id || p.tipo !== 'ciencias') fallo('Sólo se puede reenviar el correo a personas de Ciencias de tu mesa.');
+  if (!p || p.mesaId !== r.mesa.id || p.tipo !== 'ciencias') fallo('Sólo se puede reenviar el correo a personas de la lista del Paso de tu mesa.');
   if (!puedeEnviar(D, p.correo)) fallo('Hoy ya le hemos escrito demasiadas veces. Prueba mañana.');
   var token = crearEnlace(D, 'persona', p.id);
   var cfg = D.config();
@@ -651,7 +651,7 @@ acciones.cargarCenso = function (D, q) {
       grado: texto(f.grado, 60), curso: texto(f.curso, 10), grupo: texto(f.grupo, 20),
     });
   });
-  if (limpias.length < 10) fallo('El censo parece vacío; no lo cambio.');
+  if (limpias.length < 10) fallo('La lista parece vacía; no la cambio.');
   D.poner('Censo', limpias);
   return { censo: limpias.length };
 };

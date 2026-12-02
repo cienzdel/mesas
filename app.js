@@ -268,7 +268,7 @@
           h('p', { clase: 'antetitulo', texto: 'Cena del ' + (ev.nombre || 'Paso del Ecuador') }),
           h('h1', { texto: 'Monta tu mesa y elige tu menú' }),
           datosEvento(pub),
-          h('p', { clase: 'entradilla', texto: 'Quien sea de Ciencias crea la mesa y añade a su gente. Cada persona elige después su menú y nos cuenta si tiene alergias o necesita algo para la cena.' }),
+          h('p', { clase: 'entradilla', texto: 'Quien está en la lista del Paso del Ecuador crea la mesa y añade a su gente. Cada persona elige después su menú y nos cuenta si tiene alergias o necesita algo para la cena.' }),
           cerrado || formulario),
         h('figure', { clase: 'visual' },
           dibujoMesa({ asientos: ejemplo, cifra: '10', pie: 'de 12 personas', etiqueta: 'Ejemplo de mesa: 10 de 12 personas, 7 con sus datos y 3 pendientes' }),
@@ -277,8 +277,8 @@
       h('section', { clase: 'seccion', 'aria-labelledby': 'como' },
         h('h2', { id: 'como', texto: 'Cómo funciona' }),
         h('ol', { clase: 'pasos' },
-          h('li', null, h('h3', { texto: 'Pide tu enlace' }), h('p', { texto: 'Con tu correo de Unizar. Comprobamos que estás en el censo de la Facultad de Ciencias y te llega en un minuto.' })),
-          h('li', null, h('h3', { texto: 'Crea la mesa' }), h('p', { texto: 'Añade a la gente de Ciencias con su correo: les llega su propio enlace. A los invitados les mandas tú un enlace por WhatsApp.' })),
+          h('li', null, h('h3', { texto: 'Pide tu enlace' }), h('p', { texto: 'Con tu correo de Unizar. Comprobamos que estás en la lista del Paso del Ecuador (la de la votación del sitio) y te llega en un minuto.' })),
+          h('li', null, h('h3', { texto: 'Crea la mesa' }), h('p', { texto: 'Añade con su correo a quien esté en la lista: le llega su propio enlace. A los demás los añades como invitados y les mandas tú un enlace por WhatsApp.' })),
           h('li', null, h('h3', { texto: 'Cada uno, su menú' }), h('p', { texto: 'Cada persona elige su menú y nos dice si tiene alergias o necesita, por ejemplo, un sitio accesible.' })))),
 
       h('section', { clase: 'seccion', 'aria-labelledby': 'mesas' },
@@ -286,7 +286,7 @@
         h('div', { clase: 'formas' },
           h('div', null, h('h3', { texto: 'Mesa completa' }),
             h('p', { clase: 'cifra-forma', texto: '10 a 12 personas' }),
-            h('p', { texto: 'Os sentáis juntos. Basta con que una persona de la mesa sea de Ciencias; el resto pueden ser invitados.' })),
+            h('p', { texto: 'Os sentáis juntos. Basta con que una persona de la mesa esté en la lista del Paso; el resto pueden ser invitados.' })),
           h('div', null, h('h3', { texto: 'Grupo reducido' }),
             h('p', { clase: 'cifra-forma', texto: '1 a 6 personas' }),
             h('p', { texto: 'Completamos vuestra mesa con otro grupo. Nos decís si preferís gente de vuestra carrera o de cualquier grado.' })))),
@@ -294,7 +294,8 @@
       h('section', { clase: 'seccion', 'aria-labelledby': 'dudas' },
         h('h2', { id: 'dudas', texto: 'Dudas frecuentes' }),
         h('div', { clase: 'preguntas' },
-          pregunta('No soy de Ciencias. ¿Cómo me apunto?', 'Pide a alguien de Ciencias que te añada a su mesa como invitado: te pasará un enlace para que elijas tu menú.'),
+          pregunta('¿Quién está en la lista del Paso del Ecuador?', 'Quienes pudieron votar el sitio de la cena: el estudiantado de 2.º de la Facultad de Ciencias y las excepciones que se añadieron entonces. Si crees que deberías estar, escríbenos a cienzdel@unizar.es.'),
+          pregunta('No estoy en la lista. ¿Cómo me apunto?', 'Pide a alguien de la lista que te añada a su mesa como invitado, seas o no de Ciencias: te pasará un enlace para que elijas tu menú.'),
           pregunta('No me llega el correo', 'Mira en «Spam» o «Correo no deseado» de tu correo de Unizar. Si escribiste tu NIP, el correo va a NIP@unizar.es. Si en 10 minutos no ha llegado, escríbenos a ' + (pub.contacto || 'cienzdel@unizar.es') + '.'),
           pregunta('Alguien de mi grupo ya ha creado la mesa', 'No crees otra: pídele que te añada con tu correo de Unizar. Te llegará un correo con tu enlace.'),
           pregunta('¿Quién ve mis alergias o necesidades?', 'Sólo tú y la organización del Consejo, que se las pasa al restaurante. Quien gestiona tu mesa ve tu nombre y si has rellenado tus datos, nada más.'),
@@ -312,10 +313,10 @@
       h('div', { clase: 'prosa' },
         h('p', { clase: 'antetitulo', texto: 'Cena del ' + ((pub.evento || {}).nombre || 'Paso del Ecuador') }),
         h('h1', { texto: 'Mira tu correo' }),
-        h('p', { clase: 'entradilla' }, 'Si ', h('strong', { texto: correo }), ' está en el censo de la Facultad de Ciencias, te acabamos de mandar un enlace. Ábrelo en este móvil u ordenador para seguir.'),
+        h('p', { clase: 'entradilla' }, 'Si ', h('strong', { texto: correo }), ' está en la lista del Paso del Ecuador, te acabamos de mandar un enlace. Ábrelo en este móvil u ordenador para seguir.'),
         h('div', { clase: 'aviso info mt-6' },
           h('p', { texto: 'Tarda un minuto en llegar. Si no lo ves, mira en «Spam» o «Correo no deseado».' }),
-          h('p', { texto: 'Si no eres de Ciencias, no te llegará nada: pide a alguien de Ciencias que te añada a su mesa como invitado.' })),
+          h('p', { texto: 'Si no estás en la lista (2.º y las excepciones de la votación del sitio), no te llegará nada: pide a alguien de la lista que te añada a su mesa como invitado.' })),
         h('div', { clase: 'acciones mt-6' },
           h('button', { type: 'button', clase: 'boton secundario', onclick: function () { vistaPortada(); } }, 'Usar otro correo'))),
     ]);
@@ -684,7 +685,7 @@
         if (x.ok) { estado.ultimoInvitado = ''; aplicar(x); nota('Añadido. Le hemos mandado un correo con su enlace'); enfocar('#personas'); }
       });
     } },
-      h('h3', { texto: 'Alguien de Ciencias' }),
+      h('h3', { texto: 'Alguien de la lista del Paso' }),
       h('p', { clase: 'meta mt-1 mb-3', texto: 'Le llega un correo con su enlace para elegir menú.' }),
       h('div', { clase: 'en-linea' }, correo, botonC), errorC);
 
@@ -699,7 +700,7 @@
       });
     } },
       h('h3', { texto: 'Una persona invitada' }),
-      h('p', { clase: 'meta mt-1 mb-3', texto: 'De fuera de Ciencias. Te damos un enlace para que se lo pases.' }),
+      h('p', { clase: 'meta mt-1 mb-3', texto: 'Cualquier otra persona, sea o no de Ciencias. Te damos un enlace para que se lo pases.' }),
       h('div', { clase: 'fila-campos estrecha' }, nombre, apellidos),
       h('div', { clase: 'mt-3' }, botonI), errorI);
 
@@ -833,7 +834,7 @@
     var menus = A.config.menus.tipos || [];
 
     var cifras = h('div', { clase: 'cifras' },
-      [['Mesas y grupos', A.mesas.length], ['Personas', personas.length], ['De Ciencias', personas.length - invitados], ['Invitados', invitados],
+      [['Mesas y grupos', A.mesas.length], ['Personas', personas.length], ['De la lista', personas.length - invitados], ['Invitados', invitados],
         ['Faltan datos', pendientes], ['Correos que quedan hoy', A.cuota]].map(function (c) {
         return h('div', { clase: 'cifra' }, h('span', { clase: 'valor', texto: String(c[1]) }), h('span', { clase: 'rotulo', texto: c[0] }));
       }));
@@ -911,7 +912,7 @@
 
     pintar([
       h('div', { clase: 'cabeza-pagina' }, h('div', null, h('p', { clase: 'antetitulo', texto: 'Organización' }), h('h1', { texto: 'Mesas del ' + ((A.config.evento || {}).nombre || 'Paso del Ecuador') }),
-        h('div', { clase: 'meta-mesa' }, h('span', { texto: plural(A.censo, 'persona', 'personas') + ' en el censo' }))),
+        h('div', { clase: 'meta-mesa' }, h('span', { texto: plural(A.censo, 'persona', 'personas') + ' en la lista del Paso' }))),
         h('div', { clase: 'acciones' },
           h('button', { type: 'button', clase: 'boton texto', onclick: function () { cargarAdmin(claveAdmin()); } }, 'Actualizar'),
           h('button', { type: 'button', clase: 'boton texto', onclick: function () { try { sessionStorage.removeItem(CLAVE_ADMIN); } catch (e) { /* nada */ } vistaAdminEntrada(); } }, 'Salir'))),

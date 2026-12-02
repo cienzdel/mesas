@@ -8,11 +8,13 @@ las necesidades y el teléfono de cada persona, tal como los pide el restaurante
 
 ## Cómo funciona
 
-- Quien es de Ciencias escribe su correo de Unizar o su NIP. Si está en el censo de la Facultad, le llega un
-  enlace personal (sin contraseñas ni inicio de sesión). La respuesta es la misma esté o no en el censo.
+- Sólo quien está en la **lista del Paso del Ecuador** (quienes pudieron votar el sitio, LimeSurvey 902801: 2.º y las
+  excepciones añadidas entonces) pide su enlace con el correo de Unizar o el NIP y le llega un enlace personal (sin
+  contraseñas ni inicio de sesión). La respuesta es la misma esté o no en la lista. Los demás, sean o no de Ciencias,
+  van como invitados.
 - Con el enlace crea la mesa: **completa** (10 a 12, 13 si la organización lo permite) o **grupo reducido**
   (1 a 6, con preferencia para juntarlo con otro grupo).
-- Añade a la gente de Ciencias por correo o NIP (se comprueba en el censo y les llega su propio enlace) y a los
+- Añade por correo o NIP a quien esté en la lista (le llega su propio enlace) y a los
   invitados por nombre (la web le da un enlace para cada uno, que reenvía por WhatsApp).
 - Cada persona rellena lo suyo: menú y plato, alergias (los 14 alérgenos y «otras»), necesidades y teléfono.
   Quien gestiona la mesa ve nombres y quién ha completado sus datos, no las alergias ni las necesidades.
@@ -29,11 +31,11 @@ las necesidades y el teléfono de cada persona, tal como los pide el restaurante
 | `servidor/gas.js`, `servidor/appsscript.json` | Adaptador de Apps Script: hoja de cálculo, correo y `doPost` |
 | `herramientas/dev.mjs` | Servidor local con censo inventado: `node herramientas/dev.mjs` → http://localhost:8787 (clave `dev`) |
 | `herramientas/pruebas.mjs` | Pruebas de la lógica: `node herramientas/pruebas.mjs` |
-| `herramientas/subir_censo.py` | Sube el censo a la hoja privada |
+| `herramientas/subir_censo.py` | Sube la lista del Paso a la hoja privada (cruzada con el censo para grado, curso y grupo) |
 
 ## Datos personales
 
-- El censo **nunca** está en este repositorio ni en la web: vive sólo en la pestaña `Censo` de una hoja privada
+- La lista y el censo **nunca** están en este repositorio ni en la web: la lista vive sólo en la pestaña `Censo` de una hoja privada
   de la cuenta cienzdel@unizar.es, sin compartir. `.gitignore` excluye `*.csv` y `*.xlsx`.
 - Ninguna respuesta pública devuelve datos del censo. Los enlaces se guardan cifrados (SHA-256) en la hoja.
 - El enlace llega en `#t=…` (el fragmento no viaja al servidor de Pages); la web lo guarda en el navegador y lo
@@ -47,8 +49,9 @@ las necesidades y el teléfono de cada persona, tal como los pide el restaurante
 2. Ejecutar `preparar` una vez: crea la hoja privada y escribe la **clave de organización** en el registro.
 3. Implementar → Nueva implementación → Aplicación web, ejecutar como «Yo», acceso «Cualquier usuario».
    Copiar la URL en `config.js`.
-4. Subir el censo:
-   `python herramientas/subir_censo.py --url URL --clave CLAVE NIP_censo_ciencias_2026.csv [altas.csv …]`
+4. Subir la lista (desde `03_Actividades/Paso_del_Ecuador/salida/`):
+   `python herramientas/subir_censo.py --url URL --clave CLAVE --censo NIP_censo_ciencias_2026.csv participantes_902801.csv recursos_*.csv anadidos_*.csv`
+   (con `prueba_840878.csv` para probar; `--quitar CORREO` para dejar a alguien fuera).
 5. En `#admin`: plazo, menús definitivos (quitar `"provisional": true`).
 
 Al cambiar el código: pegar `api.js` + `gas.js` en `Código.gs` y «Gestionar implementaciones → Editar → Versión nueva»

@@ -69,7 +69,7 @@ prueba('añadir de Ciencias: censo, duplicados y otra mesa', () => {
   assert.equal(r.mesa.total, 2);
   assert.equal(correos.at(-1).para, '900002@unizar.es');
   assert.match(api({ accion: 'anadirCiencias', t, correo: '900002' }).error, /ya está en tu mesa/);
-  assert.match(api({ accion: 'anadirCiencias', t, correo: '555555' }).error, /no está en el censo/);
+  assert.match(api({ accion: 'anadirCiencias', t, correo: '555555' }).error, /no está en la lista/);
   // La persona añadida entra con su enlace y no puede crear otra mesa.
   const t2 = correos.at(-1).token;
   const v = api({ accion: 'yo', t: t2 });
