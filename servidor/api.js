@@ -35,7 +35,7 @@ var PREFERENCIAS = ['carrera', 'facultad', 'igual'];
 var ALERGENOS = ['Gluten', 'Crustáceos', 'Huevo', 'Pescado', 'Cacahuete', 'Soja', 'Leche y lactosa',
   'Frutos de cáscara', 'Apio', 'Mostaza', 'Sésamo', 'Sulfitos', 'Altramuces', 'Moluscos'];
 
-var GRADOS = ['Biotecnología', 'Física', 'Geología', 'Matemáticas', 'Óptica y Optometría', 'Química', 'Física y Matemáticas'];
+var GRADOS = ['Biotecnología', 'Física', 'Geología', 'Matemáticas', 'Óptica y Optometría', 'Química', 'FisMat'];
 
 var MENUS_POR_DEFECTO = {
   "tipos": [
@@ -654,7 +654,21 @@ acciones.cargarCenso = function (D, q) {
   });
   if (limpias.length < 10) fallo('La lista parece vacía; no la cambio.');
   D.poner('Censo', limpias);
-  return { censo: limpias.length };
+  // Quien ya está apuntado toma la carrera, el curso y el grupo de la lista nueva.
+  var porCorreo = {};
+  limpias.forEach(function (c) { porCorreo[c.correo] = c; });
+  var actualizadas = 0;
+  D.t('Personas').forEach(function (p) {
+    var c = p.tipo === 'ciencias' ? porCorreo[p.correo] : null;
+    if (!c) return;
+    var cambia = false;
+    ['grado', 'curso', 'grupo'].forEach(function (k) {
+      if (c[k] && p[k] !== c[k]) { p[k] = c[k]; cambia = true; }
+    });
+    if (cambia) actualizadas++;
+  });
+  if (actualizadas) D.marcar('Personas');
+  return { censo: limpias.length, personasActualizadas: actualizadas };
 };
 
 /* ---------- punto de entrada ---------- */

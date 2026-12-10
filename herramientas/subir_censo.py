@@ -23,9 +23,10 @@ import re
 import sys
 import urllib.request
 
+# FisMat antes que Física: el plan 577 es «Programa conjunto en Física-Matemáticas (FisMat)».
 GRADOS = {
-    'Biotecnología': 'Biotecnología', 'Física': 'Física', 'Geología': 'Geología', 'Matemáticas': 'Matemáticas',
-    'Óptica y Optometría': 'Óptica y Optometría', 'Química': 'Química', 'Física-Matemáticas': 'Física y Matemáticas',
+    'FisMat': 'FisMat', 'Biotecnología': 'Biotecnología', 'Física': 'Física', 'Geología': 'Geología', 'Matemáticas': 'Matemáticas',
+    'Óptica y Optometría': 'Óptica y Optometría', 'Química': 'Química',
 }
 
 

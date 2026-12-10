@@ -190,6 +190,15 @@ prueba('ninguna respuesta pública devuelve el censo', () => {
   assert.equal(api({ accion: 'cargarCenso', filas: [] }).ok, false);
 });
 
+prueba('subir el censo actualiza la carrera de quien ya está apuntado', () => {
+  const { api, tablas } = conMesa();
+  const filas = tablas.Censo.map((c) => (c.correo === '900001@unizar.es' ? { ...c, grado: 'FisMat' } : c));
+  const r = api({ accion: 'cargarCenso', clave: 'dev', filas });
+  assert.equal(r.ok, true, r.error);
+  assert.equal(r.personasActualizadas, 1);
+  assert.equal(tablas.Personas.find((p) => p.correo === '900001@unizar.es').grado, 'FisMat');
+});
+
 prueba('el responsable que se queda solo puede borrar la mesa', () => {
   const { api, t } = conMesa();
   const r = api({ accion: 'borrarMesa', t });
