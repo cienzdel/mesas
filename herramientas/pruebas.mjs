@@ -206,4 +206,132 @@ prueba('el responsable que se queda solo puede borrar la mesa', () => {
   assert.equal(api({ accion: 'admin', clave: 'dev' }).mesas.length, 0);
 });
 
+// Crea una mesa con el NIP dado y la llena hasta n personas (de la lista desde desde, y si no hay más, invitados).
+function montar(ctx, nip, modalidad, n, extra = {}, desde = null) {
+  ctx.api({ accion: 'pedirEnlace', correo: String(nip) });
+  const t = ctx.correos.at(-1).token;
+  const r = ctx.api({ accion: 'crearMesa', t, modalidad, ...extra });
+  assert.equal(r.ok, true, r.error);
+  for (let i = 1; i < n; i++) {
+    const x = desde ? ctx.api({ accion: 'anadirCiencias', t, correo: String(desde + i - 1) })
+      : ctx.api({ accion: 'anadirInvitado', t, nombre: 'Inv' + nip + '_' + i, apellidos: 'Prueba' });
+    assert.equal(x.ok, true, x.error);
+  }
+  return t;
+}
+
+prueba('propuesta: una mesa completa de 9 se completa con un grupo reducido', () => {
+  const ctx = nuevoEntorno();
+  montar(ctx, 900001, 'completa', 9);                                                        // Física, 9
+  montar(ctx, 900007, 'reducida', 3, { preferencia: 'carrera', gradoPref: 'Física' });      // 3, quiere Física
+  montar(ctx, 900002, 'reducida', 2, { preferencia: 'carrera', gradoPref: 'Matemáticas' }); // 2, quiere Mates
+  const a = ctx.api({ accion: 'admin', clave: 'dev' });
+  const anf = a.propuesta.find((x) => x.anfitriona);
+  assert.ok(anf, 'la mesa de 9 entra como anfitriona');
+  assert.equal(anf.total, 12);
+  assert.equal(anf.grupos.length, 1);
+  assert.equal(anf.grupos[0].total, 3);
+  assert.ok(a.propuesta.some((x) => !x.anfitriona && x.total === 2 && !x.llega));
+  // Aplicarla: mismo número para las dos.
+  const ids = anf.anfitriona.ids.concat(anf.grupos.map((g) => g.id));
+  const r = ctx.api({ accion: 'adminJuntar', clave: 'dev', ids });
+  assert.equal(r.ok, true, r.error);
+  const numeros = new Set(r.mesas.filter((m) => ids.includes(m.id)).map((m) => m.numero));
+  assert.deepEqual([...numeros], ['1']);
+  assert.ok(!r.propuesta.some((x) => x.anfitriona), 'ya no falta nadie en esa mesa');
+});
+
+prueba('propuesta: una mesa de 8 con número propio vuelve al cómputo', () => {
+  const ctx = nuevoEntorno();
+  montar(ctx, 900001, 'completa', 8);
+  montar(ctx, 900008, 'reducida', 2, { preferencia: 'igual' });
+  let a = ctx.api({ accion: 'admin', clave: 'dev' });
+  const ocho = a.mesas.find((m) => m.total === 8);
+  ctx.api({ accion: 'adminMesa', clave: 'dev', id: ocho.id, numero: '5' });
+  a = ctx.api({ accion: 'admin', clave: 'dev' });
+  const anf = a.propuesta.find((x) => x.anfitriona);
+  assert.equal(anf.numero, '5');
+  assert.equal(anf.total, 10);
+  const r = ctx.api({ accion: 'adminJuntar', clave: 'dev', ids: anf.anfitriona.ids.concat(anf.grupos.map((g) => g.id)) });
+  assert.equal(r.numero, '5');
+});
+
+prueba('propuesta: una mesa completa que aún se está montando no se completa', () => {
+  const ctx = nuevoEntorno();
+  montar(ctx, 900001, 'completa', 3);
+  montar(ctx, 900008, 'reducida', 4, { preferencia: 'igual' });
+  const a = ctx.api({ accion: 'admin', clave: 'dev' });
+  assert.ok(!a.propuesta.some((x) => x.anfitriona));
+});
+
+prueba('recordatorios de la organización: a la persona y al responsable por sus invitados', () => {
+  const ctx = nuevoEntorno();
+  montar(ctx, 900001, 'completa', 3, {}, 900002);       // responsable + 900002 + 900003, nadie con datos
+  const t2 = montar(ctx, 900010, 'reducida', 2, { preferencia: 'igual' }); // responsable + 1 invitado
+  ctx.api({ accion: 'guardarDatos', t: t2, datos: { menuTipo: 'normal', plato: 'Lubina al horno', telefono: '600000000' } });
+  let a = ctx.api({ accion: 'admin', clave: 'dev' });
+  assert.equal(a.recordatorios.total, 4); // 3 de la primera mesa + el responsable de la segunda por su invitado
+  const invitado = a.mesas.flatMap((m) => m.personas).find((p) => p.tipo === 'invitado');
+  const antes = ctx.correos.length;
+  const r = ctx.api({ accion: 'adminRecordar', clave: 'dev', ids: [invitado.id] });
+  assert.equal(r.ok, true, r.error);
+  assert.equal(ctx.correos.length, antes + 1);
+  assert.equal(ctx.correos.at(-1).para, '900010@unizar.es');
+  assert.match(ctx.correos.at(-1).asunto, /^Recordatorio de la organización: faltan datos en tu mesa/);
+  // Todos: el responsable de la segunda ya está recordado; quedan 3.
+  const todos = ctx.api({ accion: 'adminRecordar', clave: 'dev', todos: true });
+  assert.equal(todos.enviados, 3);
+  assert.equal(todos.quedan, 0);
+  assert.match(ctx.correos.at(-1).asunto, /falta tu menú/);
+  assert.equal(ctx.api({ accion: 'adminRecordar', clave: 'dev', todos: true }).enviados, 0);
+  a = ctx.api({ accion: 'admin', clave: 'dev' });
+  assert.equal(a.recordatorios.sinRecordar, 0);
+  ctx.avanzar(21);
+  assert.equal(ctx.api({ accion: 'admin', clave: 'dev' }).recordatorios.sinRecordar, 4);
+  // El enlace del recordatorio vale.
+  assert.equal(ctx.api({ accion: 'yo', t: ctx.correos.at(-1).token }).vista, 'persona');
+});
+
+prueba('recordar a todos va por tandas', () => {
+  const ctx = nuevoEntorno();
+  montar(ctx, 900001, 'completa', 12, {}, 900002);
+  montar(ctx, 900013, 'completa', 10, {}, 900014);
+  const r1 = ctx.api({ accion: 'adminRecordar', clave: 'dev', todos: true });
+  assert.equal(r1.enviados, 15);
+  assert.equal(r1.quedan, 7);
+  const r2 = ctx.api({ accion: 'adminRecordar', clave: 'dev', todos: true });
+  assert.equal(r2.enviados, 7);
+  assert.equal(r2.quedan, 0);
+});
+
+prueba('estado público: apagado, instantánea y automático, sin datos personales', () => {
+  const ctx = nuevoEntorno();
+  const t = montar(ctx, 900001, 'completa', 9, {}, 900002);
+  montar(ctx, 900020, 'reducida', 2, { preferencia: 'carrera', gradoPref: 'Física' });
+  ctx.api({ accion: 'guardarDatos', t, datos: { menuTipo: 'normal', plato: 'Lubina al horno', telefono: '600123456', alergias: ['Gluten'], alergiasOtras: 'kiwi' } });
+  assert.deepEqual(ctx.api({ accion: 'estadoPublico' }), { activo: false, ok: true });
+  const todos = ['cifras', 'mesas', 'propuesta', 'menus', 'alergias'];
+  assert.equal(ctx.api({ accion: 'adminPublico', clave: 'dev', modo: 'instantanea', bloques: todos }).ok, true);
+  const e = ctx.api({ accion: 'estadoPublico' });
+  assert.equal(e.activo, true);
+  assert.equal(e.datos.cifras.personas, 11);
+  assert.equal(e.datos.mesas.length, 2);
+  assert.deepEqual(e.datos.mesas[0].composicion.map((c) => c.grado).sort(), ['Biotecnología', 'Física', 'Geología', 'Matemáticas', 'Química', 'Óptica y Optometría'].sort());
+  assert.equal(e.datos.menus.filas.find((f) => f.plato === 'Lubina al horno').n, 1);
+  assert.deepEqual(e.datos.alergias.filas, [{ alergeno: 'Gluten', n: 1 }]);
+  assert.equal(e.datos.propuesta[0].total, 11);
+  const s = JSON.stringify(e);
+  for (const prohibido of ['unizar.es', '900001', 'Lucía', 'Martín', '600123456', 'kiwi', ctx.tablas.Mesas[0].id]) assert.ok(!s.includes(prohibido), prohibido);
+  // La instantánea no cambia sola; el modo automático sí.
+  montar(ctx, 900030, 'reducida', 1, { preferencia: 'igual' });
+  assert.equal(ctx.api({ accion: 'estadoPublico' }).datos.cifras.personas, 11);
+  ctx.api({ accion: 'adminPublico', clave: 'dev', modo: 'auto', bloques: ['cifras'] });
+  const auto = ctx.api({ accion: 'estadoPublico' });
+  assert.equal(auto.datos.cifras.personas, 12);
+  assert.equal(auto.datos.mesas, undefined);
+  assert.equal(ctx.api({ accion: 'adminPublico', clave: 'mal', modo: 'no', bloques: [] }).ok, false);
+  ctx.api({ accion: 'adminPublico', clave: 'dev', modo: 'no', bloques: ['cifras'] });
+  assert.equal(ctx.api({ accion: 'estadoPublico' }).activo, false);
+});
+
 console.log(`\n${n} pruebas superadas`);

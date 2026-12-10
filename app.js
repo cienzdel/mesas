@@ -1,5 +1,6 @@
 /* Mesas y menús · Paso del Ecuador. Cliente sin dependencias.
- * Vistas: portada (pedir enlace), acceso (crear mesa), persona (mi mesa y mis datos), organización (#admin).
+ * Vistas: portada (pedir enlace), acceso (crear mesa), persona (mi mesa y mis datos), organización (#admin)
+ * y estado público para el restaurante (#estado-publico, sin datos personales).
  * El enlace mágico llega como #t=…: se guarda en este navegador y se borra de la barra de direcciones,
  * para que nadie comparta su enlace personal copiando la URL. */
 (function () {
@@ -141,6 +142,7 @@
       try { estado.token = localStorage.getItem(CLAVE_TOKEN) || ''; } catch (e) { estado.token = ''; }
     }
     if (hash === '#admin') return vistaAdminEntrada();
+    if (hash === '#estado-publico') return vistaEstadoPublico();
     if (hash === '#privacidad') return cargarPublico().then(vistaPrivacidad);
     if (estado.token) return cargarYo();
     return cargarPublico().then(function () { vistaPortada(); });
@@ -149,6 +151,7 @@
   window.addEventListener('hashchange', function () {
     if (location.hash === '#privacidad') cargarPublico().then(vistaPrivacidad);
     else if (location.hash === '#admin') vistaAdminEntrada();
+    else if (location.hash === '#estado-publico') vistaEstadoPublico();
     else if (location.hash === '' || location.hash === '#') arrancar();
     else if (/^#t=/.test(location.hash)) arrancar();
   });
@@ -413,8 +416,8 @@
   }
 
   function textoEstado(m) {
-    if (m.estado === 'faltan') return { clase: 'pendiente', texto: 'Faltan ' + plural(m.min - m.total, 'persona', 'personas') + ' para llegar a ' + m.min };
-    if (m.estado === 'sobran') return { clase: 'error', texto: 'Sobran ' + plural(m.total - m.max, 'persona', 'personas') };
+    if (m.estado === 'faltan') return { clase: 'pendiente', texto: (m.min - m.total === 1 ? 'Falta ' : 'Faltan ') + plural(m.min - m.total, 'persona', 'personas') + ' para llegar a ' + m.min };
+    if (m.estado === 'sobran') return { clase: 'error', texto: (m.total - m.max === 1 ? 'Sobra ' : 'Sobran ') + plural(m.total - m.max, 'persona', 'personas') };
     if (m.estado === 'pendientes') return { clase: 'pendiente', texto: 'Faltan los datos de ' + plural(m.total - m.completas, 'persona', 'personas') };
     return { clase: 'ok', texto: m.modalidad === 'reducida' ? 'Grupo listo. Os asignamos mesa nosotros' : 'Mesa lista' };
   }
@@ -452,8 +455,15 @@
           h('p', { clase: 'estado-mesa' }, h('span', { clase: 'estado ' + est.clase, texto: est.texto })),
           leyenda(m.modalidad === 'reducida'))));
 
+    // Una mesa completa que se queda en 7, 8 o 9 no vale para el restaurante: se completa con un grupo reducido.
+    var corta = m.modalidad === 'completa' && m.total < m.min && m.total >= m.min - 3 ? h('div', { clase: 'aviso ambar mb-6' },
+      h('p', null, h('strong', { texto: 'Sois ' + m.total + '. ' }), 'Podéis seguir añadiendo gente hasta ' + m.max + '. Si al cerrar el plazo' +
+        (pub.plazo ? ' (' + plazoTexto(pub.plazo) + ')' : '') + ' no llegáis a ' + m.min +
+        ', la organización os juntará con un grupo reducido para completar la mesa: el restaurante sólo admite mesas de ' + m.min + ' a ' + m.max + '.')) : null;
+
     var principal = h('div', null,
       cerrado ? h('div', { clase: 'aviso ambar mb-6' }, h('p', { texto: 'El plazo está cerrado: puedes ver la mesa, pero ya no cambiarla. Si necesitas algo, escríbenos a ' + (pub.contacto || 'cienzdel@unizar.es') + '.' })) : null,
+      !cerrado ? corta : null,
       bloqueMisDatos(r, cerrado),
       bloquePersonas(r, cerrado),
       r.responsable && !cerrado ? bloqueAjustes(r) : null);
@@ -731,6 +741,103 @@
       h('details', { clase: 'ajustes' }, h('summary', null, 'Ajustes de la mesa', icono('abajo')), form, borrar));
   }
 
+  /* ---------- estado público (para el restaurante) ---------- */
+
+  var temporizadorPublico = 0;
+
+  function vistaEstadoPublico() {
+    clearTimeout(temporizadorPublico);
+    pintar([h('p', { clase: 'cargando', texto: 'Cargando' })]);
+    return llamar('estadoPublico').then(pintarEstadoPublico);
+  }
+
+  function composicionTexto(c) {
+    return c.map(function (x) { return x.grado + ' ' + x.n; }).join(', ');
+  }
+
+  // silencioso: refresco automático, sin mover la página de donde la tenga quien la lee.
+  function pintarEstadoPublico(r, silencioso) {
+    if (!r.ok || !r.activo) {
+      return pintar([h('div', { clase: 'prosa' },
+        h('h1', { texto: 'Estado de las mesas' }),
+        h('div', { clase: 'aviso ' + (r.ok ? 'info' : 'error') + ' mt-6' }, h('p', { texto: r.ok ? 'Ahora mismo no hay nada publicado. Pídele a la organización que lo active.' : r.error })))]);
+    }
+    var ev = r.evento || {}, d = r.datos || {};
+    var bloques = [];
+
+    if (d.cifras) {
+      var c = d.cifras;
+      bloques.push(h('div', { clase: 'cifras' }, [['Mesas con número', c.mesas], ['Mesas y grupos sin número', c.sinNumero], ['Personas', c.personas],
+        ['Invitados', c.invitados], ['Con sus datos', c.conDatos + ' de ' + c.personas]].map(function (x) {
+        return h('div', { clase: 'cifra' }, h('span', { clase: 'valor', texto: String(x[1]) }), h('span', { clase: 'rotulo', texto: x[0] }));
+      })));
+    }
+
+    if (d.mesas) {
+      var estados = { lista: ['ok', 'Lista'], pendientes: ['pendiente', 'Faltan datos'], fuera: ['error', 'Fuera de 10 a 12'], sinMesa: ['pendiente', 'Por asignar'] };
+      bloques.push(h('section', { clase: 'tarjeta' }, h('h2', { texto: 'Mesas' }),
+        d.mesas.length ? h('div', { clase: 'tabla-envoltorio' }, h('table', null,
+          h('thead', null, h('tr', null, h('th', { texto: 'Mesa' }), h('th', { clase: 'num', texto: 'Personas' }), h('th', { texto: 'Carreras' }), h('th', { clase: 'num', texto: 'Con datos' }), h('th', { texto: 'Estado' }))),
+          h('tbody', null, d.mesas.map(function (m) {
+            var e = estados[m.estado] || ['', m.estado];
+            return h('tr', null,
+              h('td', null, h('span', { clase: 'fuerte', texto: m.numero ? m.numero : m.etiqueta }),
+                !m.numero ? h('div', { clase: 'meta', texto: m.tipo === 'reducida' ? 'Grupo reducido, sin número' : 'Mesa completa, sin número' }) : null),
+              h('td', { clase: 'num', texto: String(m.total) }),
+              h('td', { clase: 'composicion', texto: composicionTexto(m.composicion) }),
+              h('td', { clase: 'num', texto: m.conDatos + '/' + m.total }),
+              h('td', null, h('span', { clase: 'estado ' + e[0], texto: e[1] })));
+          })))) : h('p', { clase: 'meta', texto: 'Todavía no hay mesas.' })));
+    }
+
+    if (d.propuesta) {
+      bloques.push(h('section', { clase: 'tarjeta' }, h('h2', { texto: 'Propuesta para completar mesas' }),
+        h('p', { clase: 'meta mb-3', texto: 'Mesas que no llegan a 10 y grupos reducidos, y cómo se juntarían (las letras son las de la tabla de mesas). Es una propuesta: la organización la revisa antes de asignar los números.' }),
+        d.propuesta.length ? h('ol', { clase: 'lista-numerada propuesta' }, d.propuesta.map(function (x) {
+          var partes = [];
+          if (x.anfitriona) partes.push((x.anfitriona.numero ? 'Mesa ' + x.anfitriona.numero : 'Mesa ' + x.anfitriona.etiqueta + ' (completa, sin número)') + ': ' + x.anfitriona.total);
+          x.grupos.forEach(function (g) { partes.push('grupo ' + g.etiqueta + ': ' + g.total + (g.gradoPref ? ', prefiere ' + g.gradoPref : '')); });
+          return h('li', null, h('div', { clase: 'linea-propuesta' }, h('span', null, partes.join(' + ').replace(/^./, function (z) { return z.toUpperCase(); }), ' → ',
+            h('span', { clase: x.llega ? 'fuerte' : 'marca-alerta', texto: plural(x.total, 'persona', 'personas') + (x.llega ? '' : (x.grupos.length ? ' (no llega a 10)' : ': ningún grupo encaja')) }))));
+        })) : h('p', { clase: 'meta', texto: 'No hay mesas por completar.' })));
+    }
+
+    if (d.menus) {
+      bloques.push(h('section', { clase: 'tarjeta' }, h('h2', { texto: 'Menús elegidos' }),
+        h('div', { clase: 'tabla-envoltorio' }, h('table', null,
+          h('thead', null, h('tr', null, h('th', { texto: 'Menú' }), h('th', { texto: 'Plato principal' }), h('th', { clase: 'num', texto: 'Personas' }))),
+          h('tbody', null, d.menus.filas.map(function (f) { return h('tr', null, h('td', { texto: f.menu }), h('td', { texto: f.plato }), h('td', { clase: 'num', texto: String(f.n) })); }),
+            h('tr', null, h('td', { texto: 'Sin elegir todavía' }), h('td'), h('td', { clase: 'num', texto: String(d.menus.sinElegir) })))))));
+    }
+
+    if (d.alergias) {
+      var a = d.alergias;
+      bloques.push(h('section', { clase: 'tarjeta' }, h('h2', { texto: 'Alergias e intolerancias' }),
+        h('p', { clase: 'meta mb-3', texto: plural(a.personas, 'persona ha indicado', 'personas han indicado') + ' alguna. Sólo recuentos; la lista completa, por mesa, se manda aparte.' }),
+        a.filas.length || a.otras ? h('div', { clase: 'tabla-envoltorio' }, h('table', null,
+          h('thead', null, h('tr', null, h('th', { texto: 'Alérgeno' }), h('th', { clase: 'num', texto: 'Personas' }))),
+          h('tbody', null, a.filas.map(function (f) { return h('tr', null, h('td', { texto: f.alergeno }), h('td', { clase: 'num', texto: String(f.n) })); }),
+            a.otras ? h('tr', null, h('td', { texto: 'Otras' }), h('td', { clase: 'num', texto: String(a.otras) })) : null))) : null));
+    }
+
+    var auto = r.modo === 'auto';
+    pintar([
+      h('div', { clase: 'estado-publico' },
+        h('div', { clase: 'cabeza-pagina' }, h('div', null,
+          h('p', { clase: 'antetitulo', texto: 'Cena del ' + (ev.nombre || 'Paso del Ecuador') + (ev.fecha ? ' · ' + fechaLarga(ev.fecha) : '') + (ev.lugar ? ' · ' + ev.lugar : '') }),
+          h('h1', { texto: 'Estado de las mesas' }),
+          h('div', { clase: 'meta-mesa' }, h('span', { clase: 'fecha-datos' }, icono('reloj'), 'Datos a ' + fechaCorta(r.fecha)),
+            h('span', { texto: auto ? 'Se actualiza sola cada dos minutos' : 'Fotografía publicada por la organización' }))),
+          h('div', { clase: 'acciones' }, h('button', { type: 'button', clase: 'boton texto', onclick: function () { vistaEstadoPublico(); } }, 'Actualizar'))),
+        bloques.length ? bloques : h('p', { clase: 'meta', texto: 'No hay bloques publicados.' })),
+    ]);
+    if (silencioso) window.scrollTo(0, silencioso);
+    if (auto) temporizadorPublico = setTimeout(function () {
+      if (location.hash !== '#estado-publico') return;
+      llamar('estadoPublico').then(function (x) { if (x.ok && location.hash === '#estado-publico') pintarEstadoPublico(x, window.scrollY || 1); });
+    }, 120000);
+  }
+
   /* ---------- organización ---------- */
 
   function claveAdmin() { try { return sessionStorage.getItem(CLAVE_ADMIN) || ''; } catch (e) { return ''; } }
@@ -809,21 +916,126 @@
     descargar('mesas-completo.csv', csv(filas));
   }
 
-  // Propuesta para juntar grupos reducidos sin número: por preferencia, llenando mesas de hasta 12.
-  function propuestaGrupos(A) {
-    var sueltos = A.mesas.filter(function (m) { return m.modalidad === 'reducida' && !m.numero; });
-    var clave = function (m) { return m.preferencia === 'carrera' ? 'carrera:' + m.gradoPref : 'general'; };
-    var cubos = {};
-    sueltos.forEach(function (m) { (cubos[clave(m)] = cubos[clave(m)] || []).push(m); });
-    var mesas = [];
-    Object.keys(cubos).sort(function (a, b) { return a === 'general' ? 1 : b === 'general' ? -1 : a.localeCompare(b); }).forEach(function (k) {
-      cubos[k].sort(function (a, b) { return b.total - a.total; }).forEach(function (m) {
-        var hueco = mesas.filter(function (x) { return x.total + m.total <= 12 && (k === 'general' || x.clave === k || x.clave === 'general'); })[0];
-        if (hueco) { hueco.grupos.push(m); hueco.total += m.total; }
-        else mesas.push({ clave: k, grupos: [m], total: m.total });
+  function nombreMesa(m) { return m.nombre || 'Mesa de ' + m.responsable; }
+  function prefTexto(g) { return g.preferencia === 'carrera' ? 'prefiere ' + g.gradoPref : (g.preferencia === 'facultad' ? 'cualquiera de la facultad' : 'le da igual'); }
+
+  // Propuesta del servidor: mesas que no llegan a 10 (con número o completas de 7 a 9) y grupos reducidos sin número.
+  function bloquePropuesta(A) {
+    var lineas = A.propuesta || [];
+    if (!lineas.length) return null;
+    var porId = {};
+    A.mesas.forEach(function (m) { porId[m.id] = m; });
+    return h('section', { clase: 'tarjeta' },
+      h('h2', { texto: 'Mesas por completar' }),
+      h('p', { clase: 'meta mb-3', texto: 'Propuesta automática: las mesas que no llegan a 10 (las que tienen número y las completas que se han quedado en 7, 8 o 9) se completan con grupos reducidos según su preferencia de carrera; los grupos que sobran se juntan entre sí. «Aplicar» pone el mismo número a todos.' }),
+      h('ol', { clase: 'lista-numerada propuesta' }, lineas.map(function (x) {
+        var partes = [];
+        if (x.anfitriona) {
+          var base = x.anfitriona.ids.map(function (id) { return porId[id]; }).filter(Boolean);
+          partes.push(h('strong', { texto: (x.numero ? 'Mesa ' + x.numero + ' · ' : '') + base.map(nombreMesa).join(' + ') + ' (' + x.anfitriona.total + ')' }));
+        }
+        x.grupos.forEach(function (g) {
+          var m = porId[g.id];
+          if (partes.length) partes.push(' + ');
+          partes.push((m ? nombreMesa(m) : 'Grupo') + ' (' + g.total + ', ' + prefTexto(g) + ')');
+        });
+        var ids = (x.anfitriona ? x.anfitriona.ids : []).concat(x.grupos.map(function (g) { return g.id; }));
+        var error = cajaError();
+        var aplicar = ids.length > 1 ? h('button', { type: 'button', clase: 'boton texto', onclick: function () {
+          accionAdmin(aplicar, error, 'adminJuntar', { ids: ids }).then(function (r) { if (r.ok) nota('Mesa ' + r.numero + ' asignada'); });
+        } }, 'Aplicar') : null;
+        return h('li', null,
+          h('div', { clase: 'linea-propuesta' },
+            h('span', null, partes, ' → ',
+              h('span', { clase: x.llega ? 'fuerte' : 'marca-alerta', texto: plural(x.total, 'persona', 'personas') + (x.llega ? '' : (x.grupos.length ? ' (no llega a 10)' : ': ningún grupo encaja')) }),
+              x.grado ? h('span', { clase: 'meta', texto: ' · ' + x.grado }) : null),
+            aplicar),
+          error);
+      })));
+  }
+
+  function fechaCorta(iso) {
+    var d = new Date(iso);
+    if (isNaN(d)) return '';
+    var dos = function (n) { return String(n).padStart(2, '0'); };
+    return dos(d.getDate()) + '/' + dos(d.getMonth() + 1) + '/' + String(d.getFullYear()).slice(2) + ' a las ' + d.getHours() + ':' + dos(d.getMinutes());
+  }
+
+  // Recordatorios: todos los pendientes, en tandas de 15 (el servidor dice cuántos quedan).
+  function bloqueRecordatorios(A) {
+    var R = A.recordatorios || { total: 0, sinRecordar: 0 };
+    var error = cajaError();
+    var boton = h('button', { type: 'button', clase: 'boton secundario', disabled: !R.sinRecordar }, icono('correo'),
+      R.sinRecordar ? 'Recordar a ' + plural(R.sinRecordar, 'destinatario', 'destinatarios') : 'Nadie por recordar');
+    var enviados = 0, limite = [];
+    function tanda() {
+      return enviar(null, error, 'adminRecordar', { clave: claveAdmin(), todos: true }).then(function (r) {
+        if (!r.ok) return r;
+        enviados += r.enviados; limite = limite.concat(r.limite || []);
+        if (r.sinCuota) { r.parada = 'No quedan correos hoy en la cuenta del Consejo. Sigue mañana.'; return r; }
+        boton.textContent = 'Enviados ' + enviados + ' de ' + R.sinRecordar + '…';
+        return r.quedan > 0 && r.enviados > 0 ? tanda() : r;
+      });
+    }
+    boton.addEventListener('click', function () {
+      if (boton.dataset.confirmar !== 'si') { boton.dataset.confirmar = 'si'; boton.textContent = '¿Enviar ' + plural(R.sinRecordar, 'correo', 'correos') + '? Pulsa otra vez'; return; }
+      boton.disabled = true; boton.setAttribute('aria-busy', 'true');
+      tanda().then(function (r) {
+        var texto = 'Enviados ' + plural(enviados, 'recordatorio', 'recordatorios') + (limite.length ? '. Sin enviar (ya recibieron 6 correos hoy): ' + limite.join(', ') : '') + (r && r.parada ? '. ' + r.parada : '');
+        cargarAdmin(claveAdmin()).then(function () { nota(texto); });
       });
     });
-    return mesas;
+    return h('section', { clase: 'tarjeta' },
+      h('div', { clase: 'cabeza' }, h('h2', { texto: 'Recordatorios' }), boton),
+      h('p', { clase: 'meta', texto: R.total
+        ? plural(R.total, 'persona', 'personas') + ' por avisar: quien está en la lista y no ha rellenado sus datos, y los responsables de mesas con invitados sin datos (los invitados no tienen correo). ' +
+          (!R.sinRecordar ? 'A todos les ha escrito ya la organización en las últimas 20 horas. ' : (R.total - R.sinRecordar ? plural(R.total - R.sinRecordar, 'ha recibido', 'han recibido') + ' ya un recordatorio de la organización en las últimas 20 horas y no se les vuelve a escribir. ' : '')) +
+          'El correo va firmado por la organización, con el plazo; para una persona concreta, usa «Recordar» en su fila.'
+        : 'Todo el mundo tiene sus datos.' }),
+      error);
+  }
+
+  var BLOQUES = [['cifras', 'Cifras generales'], ['mesas', 'Mesas: número, personas y carreras'], ['propuesta', 'Propuesta para completar mesas'],
+    ['menus', 'Menús elegidos'], ['alergias', 'Alergias (sólo recuentos)']];
+
+  function bloqueEstadoPublico(A) {
+    var P = A.estadoPublico || { modo: 'no', bloques: [] };
+    var url = location.origin + location.pathname + '#estado-publico';
+    var error = cajaError();
+    var radio = function (valor, titulo, detalle) {
+      return h('label', { clase: 'opcion' }, h('input', { type: 'radio', name: 'modo-publico', value: valor, checked: P.modo === valor || false }),
+        h('span', { clase: 'caja' }, h('span', { clase: 'titulo', texto: titulo }), h('span', { clase: 'detalle', texto: detalle })));
+    };
+    var boton = h('button', { type: 'button', clase: 'boton secundario' });
+    var form = h('div', { onchange: rotular },
+      h('fieldset', null, h('legend', { texto: 'Cómo se publica' }),
+        h('div', { clase: 'opciones tres' },
+          radio('no', 'Desactivada', 'El enlace dice que no hay nada publicado.'),
+          radio('instantanea', 'Instantánea', 'Los datos del momento en que pulses «Publicar». No cambian hasta la siguiente.'),
+          radio('auto', 'Automática', 'Siempre al día: cada vez que alguien abre la página.'))),
+      h('fieldset', null, h('legend', { texto: 'Qué se ve' }),
+        h('span', { clase: 'ayuda', texto: 'Sin nombres, correos ni teléfonos: las mesas salen por número y carreras.' }),
+        h('div', { clase: 'casillas' }, BLOQUES.map(function (b) {
+          return h('label', { clase: 'casilla' }, h('input', { type: 'checkbox', name: 'bloque', value: b[0], checked: P.bloques.indexOf(b[0]) >= 0 || false }), b[1]);
+        }))));
+    function modo() { var r = form.querySelector('input[name="modo-publico"]:checked'); return r ? r.value : 'no'; }
+    function rotular() { boton.textContent = modo() === 'instantanea' ? 'Publicar instantánea' : 'Guardar'; }
+    rotular();
+    boton.addEventListener('click', function () {
+      var bloques = Array.prototype.map.call(form.querySelectorAll('input[name="bloque"]:checked'), function (x) { return x.value; });
+      var m = modo();
+      accionAdmin(boton, error, 'adminPublico', { modo: m, bloques: bloques }).then(function (r) {
+        if (r.ok) nota(m === 'instantanea' ? 'Instantánea publicada' : (m === 'auto' ? 'Página pública en automático' : 'Página pública desactivada'));
+      });
+    });
+    var situacion = P.modo === 'auto' ? 'Publicada en automático.' : (P.modo === 'instantanea' && P.fecha ? 'Publicada: datos a ' + fechaCorta(P.fecha) + '.' : 'Desactivada.');
+    return h('section', { clase: 'tarjeta' },
+      h('div', { clase: 'cabeza' }, h('h2', { texto: 'Página pública para el restaurante' }), h('span', { clase: 'meta', texto: situacion })),
+      h('div', { clase: 'copia' }, h('input', { type: 'text', readonly: true, value: url, 'aria-label': 'Enlace de la página pública', onfocus: function (e) { e.target.select(); } }),
+        h('button', { type: 'button', clase: 'boton secundario', onclick: function () { copiar(url); } }, icono('copiar'), 'Copiar'),
+        h('a', { clase: 'boton texto', href: url, target: '_blank', rel: 'noopener' }, 'Ver')),
+      h('div', { clase: 'mt-5' }, form),
+      h('div', { clase: 'acciones mt-5' }, boton), error);
   }
 
   function vistaAdmin() {
@@ -885,16 +1097,6 @@
             h('td', { texto: x.p.alergias.concat(x.p.alergiasOtras ? [x.p.alergiasOtras] : []).join(', ') }), h('td', { clase: x.p.necesidades ? 'marca-alerta' : '', texto: x.p.necesidades }));
         })))) : h('p', { clase: 'meta', texto: 'Nadie ha indicado alergias ni necesidades todavía.' }));
 
-    // Propuesta de agrupación
-    var propuesta = propuestaGrupos(A);
-    var bloquePropuesta = propuesta.length ? h('section', { clase: 'tarjeta' }, h('h2', { texto: 'Grupos reducidos sin mesa' }),
-      h('p', { clase: 'meta mb-3', texto: 'Propuesta automática según sus preferencias. Para juntarlos, pon el mismo número de mesa a cada grupo.' }),
-      h('ol', { clase: 'lista-numerada' }, propuesta.map(function (x) {
-        return h('li', null,
-          h('strong', { texto: x.total + ' personas' }), ' · ' + (x.clave === 'general' ? 'sin preferencia de carrera' : x.clave.replace('carrera:', '')) + ': ',
-          x.grupos.map(function (g) { return (g.nombre || 'Grupo de ' + g.responsable) + ' (' + g.total + ')'; }).join(' + '));
-      }))) : null;
-
     // Mesas agrupadas por número
     var porNumero = {};
     A.mesas.forEach(function (m) { (porNumero[m.numero || ''] = porNumero[m.numero || ''] || []).push(m); });
@@ -907,7 +1109,7 @@
         var aviso = n && (total > 12 + (grupo.some(function (m) { return m.max13; }) ? 1 : 0) || total < 10);
         return h('div', { clase: 'grupo-numero' },
           h('h3', null, n ? 'Mesa ' + n : 'Sin número', ' ', h('span', { clase: aviso ? 'marca-alerta' : 'meta', texto: '· ' + plural(total, 'persona', 'personas') + (aviso ? ' (fuera de 10 a 12)' : '') })),
-          grupo.map(function (m) { return mesaAdmin(m); }));
+          grupo.map(function (m) { return mesaAdmin(m, A); }));
       }));
 
     pintar([
@@ -916,11 +1118,13 @@
         h('div', { clase: 'acciones' },
           h('button', { type: 'button', clase: 'boton texto', onclick: function () { cargarAdmin(claveAdmin()); } }, 'Actualizar'),
           h('button', { type: 'button', clase: 'boton texto', onclick: function () { try { sessionStorage.removeItem(CLAVE_ADMIN); } catch (e) { /* nada */ } vistaAdminEntrada(); } }, 'Salir'))),
-      cifras, ajustes, bloquePropuesta, tablaMenus, tablaAvisos, listaMesas,
+      cifras, ajustes, bloqueRecordatorios(A), bloquePropuesta(A), bloqueEstadoPublico(A), tablaMenus, tablaAvisos, listaMesas,
     ]);
   }
 
-  function mesaAdmin(m) {
+  function mesaAdmin(m, A) {
+    var recordados = (A.recordatorios || {}).recordados || {};
+    var resp = m.personas.filter(function (p) { return p.responsable; })[0] || {};
     var error = cajaError();
     var numero = h('input', { type: 'text', inputmode: 'numeric', value: m.numero || '', 'aria-label': 'Número de mesa', clase: 'numero', placeholder: 'N.º',
       onclick: function (e) { e.stopPropagation(); }, onkeydown: function (e) { if (e.key === ' ' || e.key === 'Enter') e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); guardar(); } } });
@@ -945,10 +1149,21 @@
               h('td', { texto: p.alergias.concat(p.alergiasOtras ? [p.alergiasOtras] : []).join(', ') }),
               h('td', { clase: p.necesidades ? 'marca-alerta' : '', texto: p.necesidades }),
               h('td', { texto: p.telefono }),
-              h('td', null, botonQuitarAdmin(p)));
+              h('td', null, h('div', { clase: 'botones-fila' }, !p.completa ? botonRecordarAdmin(p, recordados[p.tipo === 'invitado' ? resp.correo : p.correo]) : null, botonQuitarAdmin(p))));
           })))),
         h('div', { clase: 'acciones mt-4' }, h('div', { clase: 'crece' }, notas), max13, boton),
         error));
+  }
+
+  // Un recordatorio a esta persona o, si es invitada, a quien gestiona su mesa.
+  function botonRecordarAdmin(p, ultimo) {
+    var b = h('button', { type: 'button', clase: 'boton texto', title: ultimo ? 'La organización ya escribió el ' + fechaCorta(ultimo) : null, onclick: function () {
+      accionAdmin(b, null, 'adminRecordar', { ids: [p.id] }).then(function (r) {
+        if (!r.ok) return nota(r.error);
+        nota(r.enviados ? (p.tipo === 'invitado' ? 'Escrito a quien gestiona la mesa' : 'Recordatorio enviado a ' + p.nombre) : (r.sinCuota ? 'No quedan correos hoy' : 'Ya ha recibido 6 correos hoy; prueba mañana'));
+      });
+    } }, icono('correo'), (p.tipo === 'invitado' ? 'Avisar al responsable' : 'Recordar') + (ultimo ? ' otra vez' : ''));
+    return b;
   }
 
   function botonQuitarAdmin(p) {

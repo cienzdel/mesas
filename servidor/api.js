@@ -272,11 +272,14 @@ function fechaEvento(c) {
   return p.length === 3 ? (+p[2]) + ' de ' + meses[+p[1] - 1] : '';
 }
 
-function correoEnlace(D, para, asunto, parrafos, url, boton) {
+// cabecera (opcional): franja que distingue los correos de la organización de los de un responsable.
+function correoEnlace(D, para, asunto, parrafos, url, boton, cabecera) {
   var pie = 'Consejo de Estudiantes de la Facultad de Ciencias · Universidad de Zaragoza';
-  var textoPlano = parrafos.join('\n\n') + '\n\n' + boton + ': ' + url +
+  var textoPlano = (cabecera ? cabecera.toUpperCase() + '\n\n' : '') + parrafos.join('\n\n') + '\n\n' + boton + ': ' + url +
     '\n\nEl enlace es personal: no lo reenvíes. Si no esperabas este correo, ignóralo.\n\n' + pie;
   var html = '<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.5;color:#1d2230;max-width:560px">' +
+    (cabecera ? '<p style="margin:0 0 18px;padding:10px 14px;background:#e8ecf6;border-left:4px solid #122562;color:#122562;font-weight:bold">' +
+      escaparHtml(cabecera) + '</p>' : '') +
     parrafos.map(function (p) { return '<p style="margin:0 0 14px">' + escaparHtml(p) + '</p>'; }).join('') +
     '<p style="margin:20px 0"><a href="' + escaparHtml(url) + '" style="display:inline-block;background:#122562;color:#ffffff;' +
     'text-decoration:none;padding:12px 20px;border-radius:8px;font-weight:bold">' + escaparHtml(boton) + '</a></p>' +
@@ -583,7 +586,20 @@ acciones.admin = function (D, q) {
     return r;
   });
   var c = D.config();
-  return { mesas: mesas, censo: D.t('Censo').length, config: { abierto: c.abierto, plazo: c.plazo, menus: c.menus, evento: c.evento }, publico: vistaPublica(D), cuota: D.E.cuotaCorreo() };
+  var dest = destinatariosRecordatorio(D, null);
+  var recordados = recordadosOrg(D);
+  var pub = configPublica(D);
+  return {
+    mesas: mesas, censo: D.t('Censo').length, config: { abierto: c.abierto, plazo: c.plazo, menus: c.menus, evento: c.evento },
+    publico: vistaPublica(D), cuota: D.E.cuotaCorreo(),
+    propuesta: propuesta(D),
+    recordatorios: {
+      total: dest.length,
+      sinRecordar: dest.filter(function (d) { return !recordados[d.p.correo]; }).length,
+      recordados: recordados,
+    },
+    estadoPublico: { modo: pub.modo, bloques: pub.bloques, fecha: pub.instantanea ? pub.instantanea.fecha : '' },
+  };
 };
 
 acciones.adminMesa = function (D, q) {
@@ -635,6 +651,342 @@ acciones.adminConfig = function (D, q) {
     if (!ok) fallo('Los menús no tienen el formato esperado.');
     D.ponerConfig('menus', JSON.stringify(m));
   }
+  return acciones.admin(D, q);
+};
+
+/* ---------- propuesta para juntar mesas ---------- */
+
+// Una «unidad» es lo que acabará siendo una mesa de Sella: las mesas con el mismo número, o una mesa sin número.
+// Las que no llegan a 10 se completan: primero las anfitrionas (con número, o mesas completas que se han quedado
+// en 8 o 9), sumándoles grupos reducidos sin número; luego se juntan entre sí los grupos reducidos que sobren.
+
+var MIN_MESA = MODALIDADES.completa.min, MAX_MESA = MODALIDADES.completa.max;
+
+function composicion(D, mesaIds) {
+  var c = {};
+  D.t('Personas').forEach(function (p) {
+    if (mesaIds.indexOf(p.mesaId) < 0) return;
+    var k = p.tipo === 'invitado' ? 'Invitados' : (p.grado || 'Ciencias');
+    c[k] = (c[k] || 0) + 1;
+  });
+  return Object.keys(c).map(function (k) { return { grado: k, n: c[k] }; }).sort(function (a, b) {
+    return (a.grado === 'Invitados') - (b.grado === 'Invitados') || b.n - a.n || a.grado.localeCompare(b.grado);
+  });
+}
+
+function unidades(D) {
+  var porNumero = {}, lista = [];
+  D.t('Mesas').forEach(function (m) {
+    var r = resumenMesa(D, m);
+    if (m.numero) {
+      if (!porNumero[m.numero]) { porNumero[m.numero] = { numero: m.numero, mesas: [] }; lista.push(porNumero[m.numero]); }
+      porNumero[m.numero].mesas.push(r);
+    } else lista.push({ numero: '', mesas: [r] });
+  });
+  lista.forEach(function (u) {
+    u.ids = u.mesas.map(function (m) { return m.id; });
+    u.total = u.mesas.reduce(function (s, m) { return s + m.total; }, 0);
+    u.completas = u.mesas.reduce(function (s, m) { return s + m.completas; }, 0);
+    u.max = MAX_MESA + (D.t('Mesas').some(function (m) { return u.ids.indexOf(m.id) >= 0 && m.max13 === 'si' && m.modalidad === 'completa'; }) ? 1 : 0);
+    u.composicion = composicion(D, u.ids);
+    // Carrera de la unidad: la que pide alguno de sus grupos reducidos o, si no, la mayoritaria.
+    var pref = u.mesas.filter(function (m) { return m.preferencia === 'carrera'; })[0];
+    var mayoritaria = u.composicion.filter(function (x) { return x.grado !== 'Invitados'; })[0];
+    u.grado = pref ? pref.gradoPref : (mayoritaria ? mayoritaria.grado : '');
+  });
+  return lista;
+}
+
+// Lo que gana el grupo reducido g al sentarse con la unidad u: 2 si es su carrera, 1 si le da igual, 0 si no.
+function afinidad(g, u) {
+  if (g.preferencia !== 'carrera') return 1;
+  return g.gradoPref === u.grado ? 2 : 0;
+}
+
+// La combinación de grupos (hasta 4) que deja la unidad entre falta y cabe: los menos grupos, la mejor afinidad, la más llena.
+function mejorCombinacion(candidatos, falta, cabe) {
+  var mejor = null;
+  var sel = [];
+  function mejora(c) {
+    if (!mejor) return true;
+    if (c.grupos.length !== mejor.grupos.length) return c.grupos.length < mejor.grupos.length;
+    var a = c.afinidad / c.grupos.length, b = mejor.afinidad / mejor.grupos.length;
+    if (a !== b) return a > b;
+    return c.suma > mejor.suma;
+  }
+  function buscar(i, suma, af) {
+    if (suma >= falta && suma <= cabe) {
+      var c = { grupos: sel.slice(), suma: suma, afinidad: af };
+      if (mejora(c)) mejor = c;
+    }
+    if (sel.length >= 4) return;
+    for (var j = i; j < candidatos.length; j++) {
+      if (suma + candidatos[j].g.total > cabe) continue;
+      sel.push(candidatos[j].g);
+      buscar(j + 1, suma + candidatos[j].g.total, af + candidatos[j].af);
+      sel.pop();
+    }
+  }
+  buscar(0, 0, 0);
+  return mejor;
+}
+
+function propuesta(D) {
+  var us = unidades(D);
+  var faltan = us.filter(function (u) { return u.total < MIN_MESA; });
+  var sueltos = faltan.filter(function (u) { return !u.numero && u.mesas[0].modalidad === 'reducida'; })
+    .map(function (u) { var m = u.mesas[0]; m.unidad = u; return m; });
+  // Una mesa completa sin número cuenta desde 7: con menos, todavía se está montando.
+  var anfitrionas = faltan.filter(function (u) { return u.numero || (u.mesas[0].modalidad !== 'reducida' && u.total >= MIN_MESA - 3); })
+    .sort(function (a, b) { return b.total - a.total; });
+  var usados = {};
+  var res = [];
+
+  anfitrionas.forEach(function (u) {
+    var falta = MIN_MESA - u.total, cabe = MAX_MESA - u.total;
+    var libres = sueltos.filter(function (g) { return !usados[g.id]; })
+      .map(function (g) { return { g: g, af: afinidad(g, u) }; })
+      .sort(function (a, b) { return b.af - a.af || b.g.total - a.g.total; }).slice(0, 30);
+    var c = mejorCombinacion(libres.filter(function (x) { return x.af > 0; }), falta, cabe) || mejorCombinacion(libres, falta, cabe);
+    var grupos = c ? c.grupos : [];
+    grupos.forEach(function (g) { usados[g.id] = true; });
+    res.push({ anfitriona: u, grupos: grupos, total: u.total + (c ? c.suma : 0), grado: u.grado });
+  });
+
+  // Los grupos reducidos que quedan, entre sí: por preferencia de carrera y del más grande al más pequeño.
+  var clave = function (m) { return m.preferencia === 'carrera' ? 'carrera:' + m.gradoPref : 'general'; };
+  var cubos = {};
+  sueltos.filter(function (g) { return !usados[g.id]; }).forEach(function (g) { (cubos[clave(g)] = cubos[clave(g)] || []).push(g); });
+  var nuevas = [];
+  Object.keys(cubos).sort(function (a, b) { return a === 'general' ? 1 : b === 'general' ? -1 : a.localeCompare(b); }).forEach(function (k) {
+    cubos[k].sort(function (a, b) { return b.total - a.total; }).forEach(function (g) {
+      var hueco = nuevas.filter(function (x) { return x.total + g.total <= MAX_MESA && (k === 'general' || x.clave === k || x.clave === 'general'); })[0];
+      if (hueco) { hueco.grupos.push(g); hueco.total += g.total; if (hueco.clave === 'general') hueco.clave = k; }
+      else nuevas.push({ clave: k, grupos: [g], total: g.total });
+    });
+  });
+  nuevas.forEach(function (x) { res.push({ anfitriona: null, grupos: x.grupos, total: x.total, grado: x.clave === 'general' ? '' : x.clave.slice(8) }); });
+
+  return res.map(function (x) {
+    var a = x.anfitriona;
+    return {
+      numero: a ? a.numero : '',
+      anfitriona: a ? { numero: a.numero, ids: a.ids, total: a.total, completa: a.mesas.some(function (m) { return m.modalidad === 'completa'; }) } : null,
+      grupos: x.grupos.map(function (g) { return { id: g.id, total: g.total, preferencia: g.preferencia, gradoPref: g.gradoPref }; }),
+      total: x.total, grado: x.grado, llega: x.total >= MIN_MESA,
+    };
+  });
+}
+
+// La organización aplica una propuesta: el mismo número para todas sus mesas (el que ya tenga alguna o uno nuevo).
+acciones.adminJuntar = function (D, q) {
+  comoAdmin(D, q);
+  var ids = Array.isArray(q.ids) ? q.ids.map(function (x) { return texto(x, 40); }) : [];
+  var mesas = ids.map(function (id) { return D.mesa(id); });
+  if (mesas.length < 2 || mesas.some(function (m) { return !m; })) fallo('La propuesta ha cambiado. Actualiza y vuelve a mirarla.');
+  var numeros = mesas.map(function (m) { return m.numero; }).filter(Boolean)
+    .filter(function (n, i, a) { return a.indexOf(n) === i; });
+  if (numeros.length > 1) fallo('Esas mesas ya tienen números distintos (' + numeros.join(', ') + '). Cámbialos a mano.');
+  var numero = numeros[0];
+  if (!numero) {
+    var mayor = 0;
+    D.t('Mesas').forEach(function (m) { if (+m.numero > mayor) mayor = +m.numero; });
+    numero = String(mayor + 1);
+  }
+  var ahora = iso(D.E.ahora());
+  mesas.forEach(function (m) { m.numero = numero; m.actualizada = ahora; });
+  D.marcar('Mesas');
+  var r = acciones.admin(D, q);
+  r.numero = numero;
+  return r;
+};
+
+/* ---------- recordatorios de la organización ---------- */
+
+var HORAS_RECORDATORIO = 20;   // «Recordar a todos» se salta a quien la organización ya escribió en este tiempo
+var LOTE_RECORDATORIOS = 15;   // correos por petición, para no tener la web bloqueada mucho rato
+var CUOTA_MINIMA = 5;
+
+function plazoLargo(isoPlazo) {
+  var d = new Date(isoPlazo);
+  if (!isoPlazo || isNaN(d.getTime())) return '';
+  var dias = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+  var meses = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  return 'el ' + dias[d.getDay()] + ' ' + d.getDate() + ' de ' + meses[d.getMonth()] + ' a las ' + d.getHours() + ':' + ('0' + d.getMinutes()).slice(-2);
+}
+
+function recordadosOrg(D) {
+  var ahora = D.E.ahora(), r = {};
+  D.t('Envios').forEach(function (x) {
+    if (x.motivo === 'organizacion' && horasDesde(x.fecha, ahora) < HORAS_RECORDATORIO && (!r[x.correo] || x.fecha > r[x.correo])) r[x.correo] = x.fecha;
+  });
+  return r;
+}
+
+// A quién escribir: cada persona de la lista sin datos, y el responsable de cada mesa con invitados sin datos
+// (los invitados no tienen correo). Un solo correo por dirección. ids = personas concretas o null para todas.
+function destinatariosRecordatorio(D, ids) {
+  var porCorreo = {}, lista = [];
+  function destino(p) {
+    if (!porCorreo[p.correo]) { porCorreo[p.correo] = { p: p, propio: false, invitados: [] }; lista.push(porCorreo[p.correo]); }
+    return porCorreo[p.correo];
+  }
+  D.t('Personas').forEach(function (p) {
+    if (p.completa === 'si' || (ids && ids.indexOf(p.id) < 0)) return;
+    if (p.tipo === 'ciencias') { destino(p).propio = true; return; }
+    var m = D.mesa(p.mesaId), resp = m && D.persona(m.responsableId);
+    if (resp && resp.tipo === 'ciencias') destino(resp).invitados.push(nombreCompleto(p) || 'una persona invitada');
+  });
+  return lista;
+}
+
+function enviarRecordatorioOrg(D, d) {
+  var cfg = D.config();
+  var ev = cfg.evento.nombre;
+  var cena = 'la cena del ' + ev + ' (' + fechaEvento(cfg) + ', ' + cfg.evento.lugar + ')';
+  var parrafos = ['Hola, ' + d.p.nombre + ':'];
+  if (d.propio) parrafos.push('Te escribimos desde la organización de ' + cena + ': todavía no has elegido tu menú ni nos has dicho si tienes alguna alergia. Tardas un minuto.');
+  if (d.invitados.length) {
+    var n = d.invitados.length;
+    var quienes = n === 1 ? d.invitados[0] : d.invitados.slice(0, -1).join(', ') + ' y ' + d.invitados[n - 1];
+    parrafos.push((d.propio ? 'Además, en tu mesa faltan' : 'Te escribimos desde la organización de ' + cena + ': en tu mesa faltan') +
+      ' los datos de ' + quienes + '. ' + (n === 1
+        ? 'Es una persona invitada y no recibe nuestros correos: reenvíale su enlace desde la página de tu mesa (botón «Enviar enlace» o «Copiar enlace» de su fila).'
+        : 'Son personas invitadas y no reciben nuestros correos: reenvíales su enlace desde la página de tu mesa (botón «Enviar enlace» o «Copiar enlace» de cada fila).'));
+  }
+  var plazo = plazoLargo(cfg.plazo);
+  if (plazo) parrafos.push('El plazo acaba ' + plazo + '. Después cerramos las mesas y pasamos la lista al restaurante.');
+  var token = crearEnlace(D, 'persona', d.p.id);
+  correoEnlace(D, d.p.correo,
+    'Recordatorio de la organización: ' + (d.propio ? 'falta tu menú para el ' : 'faltan datos en tu mesa del ') + ev,
+    parrafos, urlEnlace(D, token), d.propio ? 'Elegir mi menú' : 'Ir a mi mesa', 'Recordatorio de la organización del ' + ev);
+  registrarEnvio(D, d.p.correo, 'organizacion');
+}
+
+// { ids: [personas] } escribe a esas personas (o a su responsable); { todos: true } escribe, en tandas, a todos
+// los pendientes a los que la organización no haya escrito en las últimas horas.
+acciones.adminRecordar = function (D, q) {
+  comoAdmin(D, q);
+  var ids = Array.isArray(q.ids) ? q.ids.map(function (x) { return texto(x, 40); }) : null;
+  if (!ids && !q.todos) fallo('¿A quién hay que recordarlo?');
+  var lista = destinatariosRecordatorio(D, ids);
+  if (q.todos) {
+    var ya = recordadosOrg(D);
+    lista = lista.filter(function (d) { return !ya[d.p.correo]; });
+  }
+  var lote = q.todos ? lista.slice(0, LOTE_RECORDATORIOS) : lista;
+  var enviados = 0, limite = [], sinCuota = false;
+  var ahora = D.E.ahora();
+  lote.forEach(function (d) {
+    if (sinCuota) return;
+    if (D.E.cuotaCorreo() <= CUOTA_MINIMA) { sinCuota = true; return; }
+    var recientes = D.t('Envios').filter(function (x) { return x.correo === d.p.correo && horasDesde(x.fecha, ahora) < 24; }).length;
+    if (recientes >= LIMITE_ENVIOS_DIA) { limite.push(nombreCompleto(d.p)); return; }
+    enviarRecordatorioOrg(D, d);
+    enviados++;
+  });
+  var r = q.todos ? { quedan: Math.max(0, lista.length - lote.length) } : acciones.admin(D, q);
+  r.enviados = enviados; r.limite = limite; r.sinCuota = sinCuota;
+  if (!q.todos && !enviados && !limite.length && !sinCuota) fallo('No hay nadie a quien recordar: ya tiene sus datos.');
+  return r;
+};
+
+/* ---------- estado público (para el restaurante) ---------- */
+
+var BLOQUES_PUBLICOS = ['cifras', 'mesas', 'propuesta', 'menus', 'alergias'];
+
+function configPublica(D) {
+  var c = {};
+  D.t('Config').forEach(function (f) { c[f.clave] = f.valor; });
+  var bloques = BLOQUES_PUBLICOS.slice(0, 2), inst = null;
+  try { if (c.publicoBloques) bloques = JSON.parse(c.publicoBloques); } catch (e) { /* por defecto */ }
+  try { if (c.publicoInstantanea) inst = JSON.parse(c.publicoInstantanea); } catch (e) { /* ninguna */ }
+  return { modo: ['instantanea', 'auto'].indexOf(c.publicoModo) >= 0 ? c.publicoModo : 'no', bloques: bloques, instantanea: inst };
+}
+
+// Sin nombres, correos ni teléfonos: mesas por número y carreras, y cifras agregadas.
+function datosPublicos(D, bloques) {
+  var r = {};
+  var personas = D.t('Personas');
+  var tiene = function (b) { return bloques.indexOf(b) >= 0; };
+  // Las mesas sin número se nombran con una letra (A, B…) para poder cruzar la tabla con la propuesta.
+  var us = unidades(D);
+  us.sort(function (a, b) { return (a.numero ? +a.numero : 1e6) - (b.numero ? +b.numero : 1e6) || b.total - a.total; });
+  var etiqueta = {}, letras = 0;
+  us.forEach(function (u) {
+    var e = u.numero || (letras >= 26 ? String.fromCharCode(64 + Math.floor(letras / 26)) : '') + String.fromCharCode(65 + letras % 26);
+    if (!u.numero) letras++;
+    u.etiqueta = e;
+    u.ids.forEach(function (id) { etiqueta[id] = e; });
+  });
+  if (tiene('cifras') || tiene('mesas')) {
+    var numeradas = us.filter(function (u) { return u.numero; });
+    if (tiene('cifras')) {
+      var invitados = personas.filter(function (p) { return p.tipo === 'invitado'; }).length;
+      r.cifras = {
+        mesas: numeradas.length, sinNumero: us.length - numeradas.length, personas: personas.length, invitados: invitados,
+        conDatos: personas.filter(function (p) { return p.completa === 'si'; }).length,
+      };
+    }
+    if (tiene('mesas')) {
+      r.mesas = us.map(function (u) {
+        var fuera = u.total < MIN_MESA || u.total > u.max;
+        var reducida = !u.numero && u.mesas[0].modalidad === 'reducida';
+        return {
+          numero: u.numero, etiqueta: u.etiqueta, tipo: u.numero ? 'mesa' : (reducida ? 'reducida' : 'completa'), total: u.total, composicion: u.composicion,
+          conDatos: u.completas, estado: reducida ? 'sinMesa' : (fuera ? 'fuera' : (u.completas < u.total ? 'pendientes' : 'lista')),
+        };
+      });
+    }
+  }
+  if (tiene('propuesta')) {
+    r.propuesta = propuesta(D).map(function (x) {
+      return {
+        anfitriona: x.anfitriona ? { numero: x.anfitriona.numero, etiqueta: etiqueta[x.anfitriona.ids[0]], total: x.anfitriona.total, completa: x.anfitriona.completa } : null,
+        grupos: x.grupos.map(function (g) { return { etiqueta: etiqueta[g.id], total: g.total, gradoPref: g.preferencia === 'carrera' ? g.gradoPref : '' }; }),
+        total: x.total, grado: x.grado, llega: x.llega,
+      };
+    });
+  }
+  if (tiene('menus')) {
+    var cuenta = {};
+    personas.forEach(function (p) { if (p.menuTipo) { var k = p.menuTipo + '|' + p.plato; cuenta[k] = (cuenta[k] || 0) + 1; } });
+    var filas = [];
+    (D.config().menus.tipos || []).forEach(function (t) {
+      t.platos.forEach(function (pl) { filas.push({ menu: t.nombre, plato: pl, n: cuenta[t.id + '|' + pl] || 0 }); });
+    });
+    r.menus = { filas: filas, sinElegir: personas.filter(function (p) { return !p.menuTipo; }).length };
+  }
+  if (tiene('alergias')) {
+    var al = {};
+    personas.forEach(function (p) { lista(p.alergias).forEach(function (a) { al[a] = (al[a] || 0) + 1; }); });
+    r.alergias = {
+      filas: ALERGENOS.filter(function (a) { return al[a]; }).map(function (a) { return { alergeno: a, n: al[a] }; }),
+      otras: personas.filter(function (p) { return p.alergiasOtras; }).length,
+      personas: personas.filter(function (p) { return p.alergias || p.alergiasOtras; }).length,
+    };
+  }
+  return r;
+}
+
+acciones.estadoPublico = function (D) {
+  var c = configPublica(D);
+  var ev = D.config().evento;
+  if (c.modo === 'auto') return { activo: true, modo: 'auto', fecha: iso(D.E.ahora()), evento: ev, datos: datosPublicos(D, c.bloques) };
+  if (c.modo === 'instantanea' && c.instantanea) return { activo: true, modo: 'instantanea', fecha: c.instantanea.fecha, evento: ev, datos: c.instantanea.datos };
+  return { activo: false };
+};
+
+// modo: no | instantanea | auto. En modo instantánea, guardar = fotografiar los datos de ahora.
+acciones.adminPublico = function (D, q) {
+  comoAdmin(D, q);
+  var modo = ['no', 'instantanea', 'auto'].indexOf(q.modo) >= 0 ? q.modo : '';
+  if (!modo) fallo('Elige cómo se publica la página.');
+  var bloques = (Array.isArray(q.bloques) ? q.bloques : []).filter(function (b) { return BLOQUES_PUBLICOS.indexOf(b) >= 0; });
+  if (modo !== 'no' && !bloques.length) fallo('Marca al menos un bloque para la página pública.');
+  D.ponerConfig('publicoModo', modo);
+  D.ponerConfig('publicoBloques', JSON.stringify(bloques));
+  if (modo === 'instantanea') D.ponerConfig('publicoInstantanea', JSON.stringify({ fecha: iso(D.E.ahora()), datos: datosPublicos(D, bloques) }));
   return acciones.admin(D, q);
 };
 

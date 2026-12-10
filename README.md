@@ -18,9 +18,19 @@ las necesidades y el teléfono de cada persona, tal como los pide el restaurante
   invitados por nombre (la web le da un enlace para cada uno, que reenvía por WhatsApp).
 - Cada persona rellena lo suyo: menú y plato, alergias (los 14 alérgenos y «otras»), necesidades y teléfono.
   Quien gestiona la mesa ve nombres y quién ha completado sus datos, no las alergias ni las necesidades.
+- Una mesa completa que se queda en 7, 8 o 9 puede seguir añadiendo gente, pero ve un aviso: si al cerrar el plazo no
+  llega a 10, se la completa con un grupo reducido (Sella sólo admite mesas de 10 a 12).
 - La organización entra en `#admin` con la clave: ve todo, numera las mesas (mismo número = misma mesa de
-  Sella, así se juntan los grupos reducidos), cierra el plazo, cambia los menús y exporta el CSV con las
-  columnas de la hoja de Sella.
+  Sella), cierra el plazo, cambia los menús y exporta el CSV con las columnas de la hoja de Sella. Además:
+  - **Mesas por completar**: propuesta automática que completa las mesas de menos de 10 (con número, o completas de
+    7 a 9) con grupos reducidos según su preferencia de carrera, y junta entre sí los grupos que sobran.
+    «Aplicar» pone el mismo número a todas.
+  - **Recordatorios**: «Recordar» en cada fila sin datos, o a todos los pendientes de una vez (en tandas de 15; no
+    repite a quien la organización escribió en las últimas 20 h). Los invitados no tienen correo: el aviso le llega
+    a quien gestiona su mesa. El correo va con la franja «Recordatorio de la organización» y el plazo.
+  - **Página pública** `#estado-publico` para el restaurante, sin datos personales (mesas por número o letra y
+    carreras, propuesta, recuento de menús y de alergias): desactivada, instantánea («Datos a 10/12/26 a las 20:30»)
+    o automática.
 
 ## Piezas
 
