@@ -1106,9 +1106,11 @@
       numeros.map(function (n) {
         var grupo = porNumero[n];
         var total = grupo.reduce(function (s, m) { return s + m.total; }, 0);
-        var aviso = n && (total > 12 + (grupo.some(function (m) { return m.max13; }) ? 1 : 0) || total < 10);
+        // Una mesa que junta varias puede ser de 13; una sola, sólo con el permiso de 13.
+        var maximo = grupo.length > 1 || grupo.some(function (m) { return m.max13; }) ? 13 : 12;
+        var aviso = n && (total > maximo || total < 10);
         return h('div', { clase: 'grupo-numero' },
-          h('h3', null, n ? 'Mesa ' + n : 'Sin número', ' ', h('span', { clase: aviso ? 'marca-alerta' : 'meta', texto: '· ' + plural(total, 'persona', 'personas') + (aviso ? ' (fuera de 10 a 12)' : '') })),
+          h('h3', null, n ? 'Mesa ' + n : 'Sin número', ' ', h('span', { clase: aviso ? 'marca-alerta' : 'meta', texto: '· ' + plural(total, 'persona', 'personas') + (aviso ? ' (fuera de 10 a ' + maximo + ')' : '') })),
           grupo.map(function (m) { return mesaAdmin(m, A); }));
       }));
 

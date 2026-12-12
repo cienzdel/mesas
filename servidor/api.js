@@ -658,9 +658,13 @@ acciones.adminConfig = function (D, q) {
 
 // Una «unidad» es lo que acabará siendo una mesa de Sella: las mesas con el mismo número, o una mesa sin número.
 // Las que no llegan a 10 se completan: primero las anfitrionas (con número, o mesas completas que se han quedado
-// en 8 o 9), sumándoles grupos reducidos sin número; luego se juntan entre sí los grupos reducidos que sobren.
+// en 7, 8 o 9), sumándoles grupos reducidos sin número; luego se juntan entre sí los grupos reducidos que sobren.
+// Un grupo reducido nunca va a una mesa que ya tiene 10 o más. Ese reparto rápido se mejora después moviendo e
+// intercambiando grupos entre mesas (mejorarReparto).
 
 var MIN_MESA = MODALIDADES.completa.min, MAX_MESA = MODALIDADES.completa.max;
+// Una mesa que sale de juntar mesas puede llegar a 13 sin permiso, pero cuenta en contra: sólo sale si mejora el reparto.
+var MAX_UNION = MAX_MESA + 1;
 
 function composicion(D, mesaIds) {
   var c = {};
@@ -687,7 +691,7 @@ function unidades(D) {
     u.ids = u.mesas.map(function (m) { return m.id; });
     u.total = u.mesas.reduce(function (s, m) { return s + m.total; }, 0);
     u.completas = u.mesas.reduce(function (s, m) { return s + m.completas; }, 0);
-    u.max = MAX_MESA + (D.t('Mesas').some(function (m) { return u.ids.indexOf(m.id) >= 0 && m.max13 === 'si' && m.modalidad === 'completa'; }) ? 1 : 0);
+    u.max = u.mesas.length > 1 ? MAX_UNION : MAX_MESA + (D.t('Mesas').some(function (m) { return u.ids.indexOf(m.id) >= 0 && m.max13 === 'si' && m.modalidad === 'completa'; }) ? 1 : 0);
     u.composicion = composicion(D, u.ids);
     // Carrera de la unidad: la que pide alguno de sus grupos reducidos o, si no, la mayoritaria.
     var pref = u.mesas.filter(function (m) { return m.preferencia === 'carrera'; })[0];
@@ -731,12 +735,86 @@ function mejorCombinacion(candidatos, falta, cabe) {
   return mejor;
 }
 
+// Carrera de una línea de la propuesta: la de la anfitriona o, en una mesa nueva, la que piden más personas.
+function gradoLinea(x) {
+  if (x.anfitriona) return x.anfitriona.grado;
+  var c = {}, mejor = '';
+  x.grupos.forEach(function (g) { if (g.preferencia === 'carrera') c[g.gradoPref] = (c[g.gradoPref] || 0) + g.total; });
+  Object.keys(c).sort().forEach(function (k) { if (!mejor || c[k] > c[mejor]) mejor = k; });
+  return mejor;
+}
+
+// Lo que vale una línea, campo a campo y de más a menos importante (en todos, más es mejor): mesas y grupos que se
+// quedan sin una mesa de 10 a 13, mesas de 13 (en contra: sólo salen si dejan a menos mesas o grupos fuera),
+// personas en una mesa válida, mesas que no llegan, afinidad de carrera y mesas nuevas (cuantas menos, mejor).
+function valorLinea(x) {
+  if (!x.anfitriona && !x.grupos.length) return [0, 0, 0, 0, 0, 0];
+  var llega = x.total >= MIN_MESA && x.total <= MAX_UNION;
+  var piezas = x.grupos.length + (x.anfitriona ? 1 : 0);
+  var u = { grado: gradoLinea(x) };
+  var af = x.grupos.reduce(function (s, g) { return s + afinidad(g, u); }, 0);
+  return [llega ? 0 : -piezas, x.total > MAX_MESA ? -1 : 0, llega ? x.total : 0, llega ? 0 : -1, af, x.anfitriona ? 0 : -1];
+}
+
+// Búsqueda local: mientras mover un grupo a otra mesa (o a una nueva) o intercambiar dos grupos mejore el valor
+// total, se hace. Siempre en el mismo orden, así que la misma situación da la misma propuesta.
+function mejorarReparto(lineas) {
+  function nueva(anf, grupos, total) { var y = { anfitriona: anf, grupos: grupos, total: total }; y.valor = valorLinea(y); return y; }
+  function con(x, quita, pon) {
+    var gs = x.grupos.filter(function (g) { return g !== quita; });
+    if (pon) gs.push(pon);
+    return nueva(x.anfitriona, gs, x.total - (quita ? quita.total : 0) + (pon ? pon.total : 0));
+  }
+  function mejora(a, b, a2, b2) {
+    for (var i = 0; i < a.valor.length; i++) {
+      var d = a2.valor[i] + b2.valor[i] - a.valor[i] - b.valor[i];
+      if (d) return d > 0;
+    }
+    return false;
+  }
+  function paso() {
+    if (!lineas.some(function (x) { return !x.anfitriona && !x.grupos.length; })) lineas.push(nueva(null, [], 0));
+    for (var i = 0; i < lineas.length; i++) {
+      var A = lineas[i];
+      for (var k = 0; k < A.grupos.length; k++) {
+        var g = A.grupos[k];
+        for (var j = 0; j < lineas.length; j++) {
+          if (j === i) continue;
+          var B = lineas[j];
+          if (B.total + g.total <= MAX_UNION) {
+            var A2 = con(A, g, null), B2 = con(B, null, g);
+            if (mejora(A, B, A2, B2)) { lineas[i] = A2; lineas[j] = B2; return true; }
+          }
+          if (j < i) continue;
+          for (var l = 0; l < B.grupos.length; l++) {
+            var h = B.grupos[l];
+            if (h.total === g.total && h.preferencia === g.preferencia && h.gradoPref === g.gradoPref) continue;
+            if (A.total - g.total + h.total > MAX_UNION || B.total - h.total + g.total > MAX_UNION) continue;
+            var A3 = con(A, g, h), B3 = con(B, h, g);
+            if (mejora(A, B, A3, B3)) { lineas[i] = A3; lineas[j] = B3; return true; }
+          }
+        }
+      }
+    }
+    return false;
+  }
+  lineas = lineas.map(function (x) { return nueva(x.anfitriona, x.grupos.slice(), x.total); });
+  for (var n = 0; n < 5000 && paso(); n++) { /* sigue mejorando */ }
+  var anfitrionas = lineas.filter(function (x) { return x.anfitriona; });
+  var nuevas = lineas.filter(function (x) { return !x.anfitriona && x.grupos.length; })
+    .sort(function (a, b) { return b.total - a.total; });
+  return anfitrionas.concat(nuevas);
+}
+
 function propuesta(D) {
   var us = unidades(D);
   var faltan = us.filter(function (u) { return u.total < MIN_MESA; });
-  var sueltos = faltan.filter(function (u) { return !u.numero && u.mesas[0].modalidad === 'reducida'; })
-    .map(function (u) { var m = u.mesas[0]; m.unidad = u; return m; });
-  // Una mesa completa sin número cuenta desde 7: con menos, todavía se está montando.
+  // Una mesa completa sin número cuenta desde 7: con menos, todavía se está montando. Cerrado el plazo ya no va a
+  // crecer, así que se junta con otras como si fuera un grupo reducido (sin preferencia de carrera).
+  var cerrado = !abierto(D);
+  var sueltos = faltan.filter(function (u) {
+    return !u.numero && (u.mesas[0].modalidad === 'reducida' || (cerrado && u.total < MIN_MESA - 3));
+  }).map(function (u) { var m = u.mesas[0]; m.unidad = u; return m; });
   var anfitrionas = faltan.filter(function (u) { return u.numero || (u.mesas[0].modalidad !== 'reducida' && u.total >= MIN_MESA - 3); })
     .sort(function (a, b) { return b.total - a.total; });
   var usados = {};
@@ -765,15 +843,15 @@ function propuesta(D) {
       else nuevas.push({ clave: k, grupos: [g], total: g.total });
     });
   });
-  nuevas.forEach(function (x) { res.push({ anfitriona: null, grupos: x.grupos, total: x.total, grado: x.clave === 'general' ? '' : x.clave.slice(8) }); });
+  nuevas.forEach(function (x) { res.push({ anfitriona: null, grupos: x.grupos, total: x.total }); });
 
-  return res.map(function (x) {
+  return mejorarReparto(res).map(function (x) {
     var a = x.anfitriona;
     return {
       numero: a ? a.numero : '',
       anfitriona: a ? { numero: a.numero, ids: a.ids, total: a.total, completa: a.mesas.some(function (m) { return m.modalidad === 'completa'; }) } : null,
       grupos: x.grupos.map(function (g) { return { id: g.id, total: g.total, preferencia: g.preferencia, gradoPref: g.gradoPref }; }),
-      total: x.total, grado: x.grado, llega: x.total >= MIN_MESA,
+      total: x.total, grado: gradoLinea(x), llega: x.total >= MIN_MESA,
     };
   });
 }
